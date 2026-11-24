@@ -12,7 +12,8 @@ use App\Models\DesignationsModel;
         border-bottom-left-radius : 4px;
     }
     .card > .nav-link {
-        height: 150px;
+        height: auto;
+        min-height: 150px;
         font-family: 'Calibri', Helvetica Neue, Helvetica, sans-serif;
         font-size: 17px;
     }
@@ -23,15 +24,67 @@ use App\Models\DesignationsModel;
     }
 
     .eventDiv {
-        width: 900px;
+        width: 100%;
+        max-width: 900px;
+    }
+
+    .scheduleTabNav .eventDiv {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
+        margin-inline: auto !important;
+    }
+
+    .scheduleTabNav .eventDiv > .col {
+        min-width: 0;
+        width: 100%;
+    }
+
+    .scheduleTabNav .nav-link {
+        width: 100%;
+        min-height: 44px;
+        height: auto;
+        white-space: normal;
+        overflow-wrap: anywhere;
+        padding: .75rem .5rem;
+    }
+
+    .scheduleTabNav .nav-link.active {
+        background: #fff;
+        border-color: transparent;
+        color: #d45245 !important;
+        box-shadow: 0 .25rem .75rem rgba(0, 0, 0, .25) !important;
+    }
+
+    .scheduleTabNav .nav-link.active .scheduleTab p:first-child {
+        color: #d45245;
+    }
+
+    .tab-pane,
+    .accordion,
+    .accordion-body {
+        min-width: 0;
+    }
+
+    .accordion-button {
+        min-height: 44px;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+
+    .card-header h4 {
+        overflow-wrap: anywhere;
+    }
+
+    .scheduleContent {
+        overflow-wrap: anywhere;
     }
 
     .scheduleTab p:first-child {
-        color: #FBA61C;
+        color: #d45245;
     }
 
     .color-yellow{
-        color: #FBA61C;
+        color: #d45245;
     }
 
     .scheduleTab p:first-child:active {
@@ -39,7 +92,7 @@ use App\Models\DesignationsModel;
     }
 
     .scheduleTabNav .nav-link:active {
-        color: black;
+        color: white;
     }
 
     #main-banner {
@@ -75,13 +128,98 @@ use App\Models\DesignationsModel;
         background-color: white;
     }
 
+    @media (max-width: 767.98px) {
+        .glass-container {
+            max-width: 100%;
+            padding: .5rem;
+        }
+
+        .scheduleTabNav {
+            border-bottom: 0;
+            margin-bottom: 1rem;
+        }
+
+        .scheduleTabNav .eventDiv {
+            grid-template-columns: repeat(auto-fit, minmax(5.5rem, 1fr));
+            gap: .5rem;
+            --bs-gutter-x: 0;
+            --bs-gutter-y: 0;
+        }
+
+        .scheduleTabNav .nav-link {
+            height: 100%;
+            min-height: 4.5rem;
+            padding: .6rem .25rem;
+            border: 1px solid #c9d7e8;
+            border-radius: .5rem;
+            background: #fff;
+            line-height: 1.25;
+        }
+
+        .scheduleTabNav .nav-link:focus-visible {
+            outline: 3px solid #d45245;
+            outline-offset: 2px;
+        }
+
+        .scheduleTabNav .scheduleTab p {
+            margin: 0;
+        }
+
+        .scheduleTabNav .scheduleTab p:first-child {
+            color: #0549a0;
+            font-size: .9rem;
+        }
+
+        .scheduleTabNav .scheduleTab p:last-child {
+            margin-top: .25rem;
+            font-size: .75rem;
+            font-weight: 500 !important;
+        }
+
+        .scheduleContent .card > .nav-link {
+            min-height: 0;
+        }
+
+        .scheduleContent .scheduleTab h3 {
+            margin-top: .5rem !important;
+        }
+
+        .scheduleContent .scheduleTab h4 {
+            font-size: 1.125rem;
+        }
+
+        .card-body > .row > .col-3,
+        .card-body > .row > .col-9 {
+            width: 100%;
+        }
+
+        .chairDiv {
+            margin-bottom: 1rem;
+        }
+
+        .card-header h4 .float-end {
+            display: block;
+            float: none !important;
+            margin-top: .25rem;
+        }
+
+        .scheduleContent table {
+            table-layout: fixed;
+        }
+
+        .scheduleContent table td:first-child {
+            width: 6rem !important;
+            white-space: normal !important;
+        }
+    }
+
 </style>
 
-<div class="row mt-5">
-    <div class="col-md-12 text-center mt-md-4">
+<div class="container-fluid px-0 mt-5">
+    <div class="text-center mt-md-4">
         <img id="main-banner" src="<?= base_url('main_banner.png') ?>" class="figure-img" alt="Main Banner">
     </div>
-    <hr>
+    <hr style="color: #d45245; opacity: 1">
 </div>
 
 <main class="light-white">
@@ -92,17 +230,18 @@ use App\Models\DesignationsModel;
                     <?php if (!empty($schedules)): ?>
                         <?php foreach ($schedules as $schedule): ?>
                             <div class="col">
-                                <div class="nav-link text-primary"
+                                <button class="nav-link text-primary" type="button"
                                      id="nav-<?= htmlspecialchars($schedule['id'], ENT_QUOTES, 'UTF-8') ?>"
                                      data-bs-toggle="tab"
                                      data-bs-target="#tab-<?= htmlspecialchars($schedule['id'], ENT_QUOTES, 'UTF-8') ?>"
                                      role="tab"
+                                     aria-selected="false"
                                      aria-controls="tab-<?= htmlspecialchars($schedule['id'], ENT_QUOTES, 'UTF-8') ?>">
                                     <div class="scheduleTab">
                                         <p class="fw-bolder h3"><?= date('l', strtotime($schedule['date'])) ?></p>
                                         <p class="fw-bolder"><?= htmlspecialchars($schedule['date'], ENT_QUOTES, 'UTF-8') ?></p>
                                     </div>
-                                </div>
+                                </button>
                             </div>
                         <?php endforeach; ?>
                     <?php endif; ?>
@@ -119,12 +258,7 @@ use App\Models\DesignationsModel;
                          aria-labelledby="nav-<?= htmlspecialchars($schedule['id'], ENT_QUOTES, 'UTF-8') ?>">
 
                         <div class="card col mb-3 p-3 text-center shadow">
-                            <div class="nav-link"
-                                 id="nav-<?= htmlspecialchars($schedule['id'], ENT_QUOTES, 'UTF-8') ?>"
-                                 data-bs-toggle="tab"
-                                 data-bs-target="#tab-<?= htmlspecialchars($schedule['id'], ENT_QUOTES, 'UTF-8') ?>"
-                                 role="tab"
-                                 aria-controls="tab-<?= htmlspecialchars($schedule['id'], ENT_QUOTES, 'UTF-8') ?>">
+                            <div class="nav-link">
                                 <div class="scheduleTab ">
                                     <h3 class="fw-bolder text-primary mt-4"><?= htmlspecialchars(date('l, M. d, Y', strtotime($schedule['date'])), ENT_QUOTES, 'UTF-8') ?></h3>
                                     <h4 class="fw-bolder">34th Scoliosis Research Society (SRS) <br>
@@ -137,7 +271,7 @@ use App\Models\DesignationsModel;
 
                         <?php if(!empty($schedule['events'] )): foreach ($schedule['events'] as $event): ?>
                             <div class="card text-start shadow">
-                                <div class="card-header bg-none">  <hr style="height: 3px; border-width: 0; color: #FBA61C; background-color: #FBA61C; max-width: 130px; opacity:100%"/>
+                                <div class="card-header bg-none">  <hr style="height: 3px; border-width: 0; color: #d45245; background-color: #d45245; max-width: 130px; opacity:100%"/>
                                     <h4 class="fw-bolder text-primary"><?= htmlspecialchars(ucfirst($event['session_title']), ENT_QUOTES, 'UTF-8') ?> <span class="float-end fw-normal" style="font-size: 16px" ><?=$event['track']['name'] ?? ''?></span></h4>
                                     <h5 class="text-success">
                                         <?= htmlspecialchars(date('h:i a', strtotime($event['session_start_time'])), ENT_QUOTES, 'UTF-8') ?> -
@@ -151,7 +285,7 @@ use App\Models\DesignationsModel;
                                 </div>
                                 <div class="card-body">
                                     <div class="row">
-                                        <div class="col-3">
+                                        <div class="col-12 col-md-3">
                                             <div class="chairDiv">
 
                                                 <?php if (!empty($event['moderators'])): ?>
@@ -186,7 +320,7 @@ use App\Models\DesignationsModel;
                                             </div>
                                         </div>
 
-                                        <div class="col-9" >
+                                        <div class="col-12 col-md-9">
                                             <div class="accordion border-0 talkCollapseItem" id="scheduleAccordion-<?=$event['id']?>" >
                                                 <div class="accordion-item border-0">
                                                     <?php if (!empty($event['talks'])): ?>
@@ -199,6 +333,7 @@ use App\Models\DesignationsModel;
                                                     <div id="talkCollapse-<?= htmlspecialchars($event['id'], ENT_QUOTES, 'UTF-8') ?>" class="accordion-collapse collapse">
                                                         <div class="accordion-body p-0">
                                                             <?php if (!empty($event['talks'])): ?>
+                                                                <div class="table-responsive">
                                                                 <table class="table table-bordered">
                                                                     <?php foreach ($event['talks'] as $talk): ?>
                                                                         <?php
@@ -284,6 +419,7 @@ use App\Models\DesignationsModel;
                                                                         <?php endif; ?>
                                                                     <?php endforeach; ?>
                                                                 </table>
+                                                                </div>
                                                             <?php endif; ?>
                                                         </div>
                                                     </div>
@@ -331,6 +467,7 @@ use App\Models\DesignationsModel;
         const firstTabLink = document.querySelector('.scheduleTabNav .nav-link');
         if (firstTabLink) {
             firstTabLink.classList.add('active');
+            firstTabLink.setAttribute('aria-selected', 'true');
         }
 
         const firstTabPane = document.querySelector('.tab-content .tab-pane');
