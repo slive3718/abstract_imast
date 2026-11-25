@@ -82,14 +82,6 @@
                     </div>
                     <?php endif ?>
 
-    <!--                only for invited faculty-->
-                    <?php if(isset($author_acceptance) && $abstract_preference['presentation_preference'] == '4' ): ?>
-                    <div class="col-4 text-end fw-bolder">Innovation Celebration : </div>
-                    <div class="col-7"><?= !empty($author_acceptance) && $author_acceptance['celebration_attendance'] == '1' ? 'Yes, I plan to attend the Innovation Celebration. Please register me for this event.' : ' No, I do NOT plan to attend the Innovation Celebration. Please do not register me for this event.'?></div>
-                    <div class="col-1">
-                        <span class="float-end"><a class="editBtn btn btn-primary py-0" href="<?=base_url() ?>/acceptance/invited_celebration/<?= $abstract_id ?>"><i class="fas fa-edit"></i> Edit</a></span>
-                    </div>
-                    <?php endif; ?>
                 <?php endif; ?>
                 
             </div>

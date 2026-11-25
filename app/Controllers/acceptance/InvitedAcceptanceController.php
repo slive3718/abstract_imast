@@ -89,7 +89,7 @@ class InvitedAcceptanceController extends AcceptanceController
             view('acceptance/common/footer');
     }
 
-    public function invited_celebration($abstract_id)
+    private function invited_celebration($abstract_id)
     {
         if (!$this->validate_abstract_id($abstract_id))
             exit;

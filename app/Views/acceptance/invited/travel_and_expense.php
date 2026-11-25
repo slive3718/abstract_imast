@@ -81,11 +81,7 @@
                     confirmButtonText: "OK"
                 }).then((result) => {
                     if (result.isConfirmed) {
-                        if(presPref === '4') {
-                            window.location.href = `${acceptanceBaseUrl}/invited_celebration/${abstract_id}`;
-                        }else{
-                            window.location.href = `${acceptanceBaseUrl}/invited_speaker_acceptance_finalize/${abstract_id}`;
-                        }
+                        window.location.href = `${acceptanceBaseUrl}/invited_speaker_acceptance_finalize/${abstract_id}`;
                     }
                 });
             },
@@ -110,4 +106,3 @@
 
 
 </script>
-

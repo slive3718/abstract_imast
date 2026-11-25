@@ -306,7 +306,6 @@ $routes->group('acceptance', ['filter' => 'authGuard:acceptance'],  function ($r
     $routes->get('invited_speaker_acceptance/(:any)', 'acceptance\InvitedAcceptanceController::invited_speaker_acceptance/$1');
     $routes->get('invited_speaker_travel_expense/(:any)', 'acceptance\InvitedAcceptanceController::invited_speaker_travel_expense/$1');
     $routes->get('invited_speaker_acceptance_finalize/(:any)', 'acceptance\InvitedAcceptanceController::speaker_acceptance_finalize/$1');
-    $routes->get('invited_celebration/(:any)', 'acceptance\InvitedAcceptanceController::invited_celebration/$1');
 
     //Invited Presentation
     $routes->get('invited_presentation_menu/(:any)', 'acceptance\InvitedPresentationController::invited_presentation_acceptance_menu/$1');
