@@ -1061,7 +1061,7 @@ class User extends BaseController
             ->join($this->shared_db_name.'.users_profile up', 'paper_authors.author_id = up.author_id', 'left')
             ->join($this->shared_db_name.'.institution i', 'up.institution_id = i.id', 'left')
             ->join($CitiesModel->table . ' ci', 'i.city_id = ci.id', 'left')
-            ->join($CountriesModel->table . ' co', 'i.country_id = co.id', 'left')
+            ->join($CountriesModel->table . ' co', 'ci.country_id = co.id', 'left')
             ->join($this->default_db_name.'.app_disclosures ad', 'paper_authors.author_id = ad.author_id', 'left')
             ->whereNotIn('paper_authors.id', function ($builder) {
                 $builder->select('paper_author_id')->from('removed_paper_authors');
@@ -2389,3 +2389,4 @@ class User extends BaseController
         phpInfo();
     }
 }
+

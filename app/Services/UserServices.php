@@ -222,8 +222,8 @@ class UserServices extends BaseService
     function joinInstitutions($query): object{
         $query->join($this->institutionsModel->db->database . '.institution i', 'up.institution_id = i.id', 'left')
             ->join($this->citiesModel->db->database . '.cities ci', 'i.city_id = ci.id', 'left')
-            ->join($this->statesModel->db->database . '.states s', 'i.state_id = s.id', 'left')
-            ->join($this->countriesModel->db->database . '.countries co', 'i.country_id = co.id', 'left')
+            ->join($this->statesModel->db->database . '.states s', 'ci.state_id = s.id', 'left')
+            ->join($this->countriesModel->db->database . '.countries co', 'ci.country_id = co.id', 'left')
             ->select('i.name as institution_name, 
             ci.name as institution_city, 
             co.name as institution_country,

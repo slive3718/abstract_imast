@@ -5,7 +5,6 @@ use CodeIgniter\Model;
 
 class StatesModel extends Model
 {
-    protected $DBGroup = 'shared';
     protected $table = 'states';
     protected $primaryKey = 'id';
 

@@ -6,7 +6,6 @@ $(function () {
     autocomplete('#authorInstitution', base_url + '/user/get_institution');
     autoCompleteCountries('#institutionCountry', base_url + '/locations/get_countries');
     autocompleteCity(); // Initialize city search directly
-    layerInstitutionModal();
 
     $('#authorInstitution').on('click', function () {
         if ($(this).data('ui-autocomplete')) {
@@ -14,35 +13,6 @@ $(function () {
         }
     });
 });
-
-function layerInstitutionModal() {
-    const modal = document.getElementById('addInstitutionModal');
-    if (!modal) {
-        return;
-    }
-
-    modal.addEventListener('show.bs.modal', function () {
-        const openModals = Array.from(document.querySelectorAll('.modal.show'))
-            .filter(openModal => openModal !== modal);
-        const highestZIndex = openModals.reduce((highest, openModal) => {
-            return Math.max(highest, parseInt(window.getComputedStyle(openModal).zIndex, 10) || 1055);
-        }, 1055);
-
-        modal.style.zIndex = highestZIndex + 10;
-    });
-
-    modal.addEventListener('shown.bs.modal', function () {
-        const backdrops = document.querySelectorAll('.modal-backdrop');
-        const backdrop = backdrops[backdrops.length - 1];
-        if (backdrop) {
-            backdrop.style.zIndex = (parseInt(modal.style.zIndex, 10) || 1065) - 5;
-        }
-    });
-
-    modal.addEventListener('hidden.bs.modal', function () {
-        modal.style.removeProperty('z-index');
-    });
-}
 
 function autoCompleteCountries(element, url) {
     if ($(element).data('ui-autocomplete')) {
@@ -75,52 +45,13 @@ function autoCompleteCountries(element, url) {
             g_stateId = null;
             autocompleteState(ui.item.id);
             autocompleteCity(g_countryId, null); // Reinitialize city with country ID
-            checkCountryHasCities(ui.item.id);
         },
         change: function (event, ui) {
             if (!ui.item) {
-                const enteredValue = $(this).val();
                 $(this).val('');
-                clearInstitutionCountry();
-                if (enteredValue) {
-                    alert('Please select a valid country');
-                }
+                $('#institutionCountryId').val('');
+                alert('Please select a valid country');
             }
-        }
-    });
-
-    $(element).on('input', function () {
-        if ($('#institutionCountryId').val()) {
-            clearInstitutionCountry();
-        }
-    });
-}
-
-function clearInstitutionCountry() {
-    $('#institutionCountryId').val('');
-    $('#institutionState, #institutionStateId, #institutionCity, #institutionCityId').val('');
-    $('#institutionCity').prop('disabled', false);
-    g_countryId = null;
-    g_stateId = null;
-}
-
-function checkCountryHasCities(countryId) {
-    const $city = $('#institutionCity');
-    $city.prop('disabled', true);
-
-    $.ajax({
-        url: base_url + '/locations/has_country_cities',
-        dataType: 'json',
-        type: 'POST',
-        data: { country_id: countryId },
-        success: function (data) {
-            if ($('#institutionCountryId').val() === String(countryId)) {
-                $city.prop('disabled', !data.has_cities);
-            }
-        },
-        error: function (jqXhr) {
-            console.error('Unable to check country cities:', jqXhr);
-            alert(jqXhr.responseJSON?.error || 'Unable to check whether this country has available cities.');
         }
     });
 }
