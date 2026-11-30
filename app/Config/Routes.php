@@ -157,6 +157,9 @@ $routes->group('admin', ['filter' => 'authGuard:admin'],  function ($routes) {
 
 //    ####### Statistics
     $routes->get('statistics', 'admin\StatisticsController::index');
+    $routes->get('addresses', 'admin\AddressesController::index');
+    $routes->get('addresses/suggestions', 'admin\AddressesController::suggestions');
+    $routes->post('addresses/save', 'admin\AddressesController::save');
 
 //    ####### FOR BULK IMPORT ASSIGNING OF REVIEWERS
     $routes->get('bulk_assign', 'admin\Abstracts\BulkAssignController::bulk_assign');
@@ -424,6 +427,7 @@ $routes->group('', function ($routes)
     $routes->post('locations/get_countries', 'Locations::get_countries/$1');
     $routes->post('locations/get_state_cities', 'Locations::get_state_cities/$1');
     $routes->post('locations/get_all_cities', 'Locations::get_all_cities/$1');
+    $routes->post('locations/has_country_cities', 'Locations::has_country_cities');
 
     $routes->post('disclosures/cv_upload', 'User::cv_upload/$1');
     $routes->get('disclosures[/(:any)]', 'Disclosures::index/$1');

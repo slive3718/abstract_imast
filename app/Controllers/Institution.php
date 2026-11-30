@@ -17,11 +17,11 @@ class Institution extends User
         $required_data = [
             'institution_name',
             'institution_country_id',
-            'institution_state_id',
-            'institution_city_id',
         ];
 
         $post = $this->request->getPost();
+        $post['institution_state_id'] = ($post['institution_state_id'] ?? '') ?: null;
+        $post['institution_city_id'] = ($post['institution_city_id'] ?? '') ?: null;
 
         // Validate required fields
         foreach ($required_data as $required) {
@@ -63,20 +63,15 @@ class Institution extends User
 
 
     private function checkExistInstitution($post) {
-        $result = (new InstitutionModel())
+        $query = (new InstitutionModel())
             ->select('*')
             ->where('name', $post['institution_name'])
-            ->where('country_id', $post['institution_country_id'])
-            ->where('state_id', $post['institution_state_id'])
-            ->where('city_id', $post['institution_city_id'])
-            ->findAll();
+            ->where('country_id', $post['institution_country_id']);
 
-        // Use count() to check if result is not empty
-        if (count($result) > 0) {
-            return $result;
-        } else {
-            return [];
-        }
+        $query->where('state_id', $post['institution_state_id']);
+        $query->where('city_id', $post['institution_city_id']);
+
+        return $query->findAll();
     }
 
 

@@ -5,6 +5,7 @@ use CodeIgniter\Model;
 
 class CitiesModel extends Model
 {
+    protected $DBGroup = 'shared';
     protected $table = 'cities';
     protected $primaryKey = 'id';
 
