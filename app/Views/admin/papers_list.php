@@ -15,7 +15,8 @@
     <div class="container-fluid p-0">
         <div class="card p-0 m-0 shadow-lg">
             <div class="card-body">
-                <div class="customButtonsDiv mx-3 mb-5 float-end">
+                <h5 class="alert-success alert"><?=(empty($is_inactive)) ? 'Showing All Active Papers': 'Showing All Inactive Papers'?></h5>
+                <div class="customButtonsDiv mx-3 float-end">
                     <a href="<?=base_url()?>admin/exportScores" class="btn btn-success text-white position-relative" title="Export all abstract scores to excel">Export All Abstract Scores</a>
                 </div>
                 <div class="">
@@ -77,8 +78,8 @@
 <?php echo view('admin/common/modal'); ?>
 
 <script>
-    let baseUrlAdmin = "<?=base_url().'admin/'?>";
     let $currentDisclosureDate = `<?=$currentDisclosureDate ?? ''?>`
+    const inActivePapers = `<?=!empty($is_inactive) ?? ''?>`
     $(function(){
 
         getAbstracts();
@@ -132,7 +133,7 @@
                     $('#regularReviewerTableBody').html('');
                     if(result.data.length > 0) {
                         $.each(result.data, function (i, val) {
-                            console.log(val)
+                            // console.log(val)
                             let isAssigned = (val.is_assigned && val.is_assigned.is_deleted !== 1 && val.is_assigned.is_declined !== "1") ? 'checked' : '';
                             let selectReviewerBox = '<input type="checkbox" class="selectReviewerBox" name="selectReviewerBox" ' + isAssigned + ' id="" paperID = "' + paper_id + '" reviewerID = "' + val.user_id + '" divisionName="'+val.division[0].name+'">';
                             // console.log(val.emailLog)
@@ -183,18 +184,18 @@
             if(isChecked == true){
                 Swal.fire({
                     title: "Are you sure?",
-                    text: "This will send an automatic email notifying the reviewer.",
+                    text: "This will assign the reviewer to the paper.",
                     icon: "warning",
                     showCancelButton: true,
                     confirmButtonColor: "#3085d6",
                     cancelButtonColor: "#d33",
-                    confirmButtonText: "Yes, send and assign it!"
+                    confirmButtonText: "Yes, assign it!"
                 }).then((result) => {
                     if (result.isConfirmed) {
 
                         Swal.fire({
                             title: "Please Wait!",
-                            html: "Sending email to reviewer...",
+                            html: "Assigning reviewer...",
                             allowOutsideClick: false,
                             allowEscapeKey: false,
                             allowEnterKey: false,
@@ -258,26 +259,62 @@
                 confirmButtonColor: '#3085d6',
                 cancelButtonColor: '#d33',
                 confirmButtonText: 'Yes, delete it!'
-                }).then((result) => {
+            }).then((result) => {
                 if (result.isConfirmed) {
                     $.post(baseUrlAdmin+'delete_abstract', {'abstract_id': abstract_id}, function(data){
                         // console.log(data)
 
                         if(data.status == 'success'){
                             Swal.fire(
-                            'Deleted!',
-                            data.msg,
-                            'success'
+                                'Deleted!',
+                                data.msg,
+                                'success'
                             )
                         }else{
                             Swal.fire(
-                            'Error!',
-                            data.msg,
-                            'error'
+                                'Error!',
+                                data.msg,
+                                'error'
                             )
                         }
                     }, 'json')
-                  
+
+                    getAbstracts();
+                }
+            })
+        })
+
+        $('#abstractTableBody').on('click', '.restoreAbstractBtn', function(){
+            // console.log($(this).attr('abstract_id'))
+            let abstract_id = $(this).attr('abstract_id')
+            Swal.fire({
+                title: 'Are you sure?',
+                text: "You won't be able to revert this!",
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#3085d6',
+                cancelButtonColor: '#d33',
+                confirmButtonText: 'Yes, restore it!'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    $.post(baseUrlAdmin+'restore_abstract', {'abstract_id': abstract_id}, function(data){
+                        // console.log(data)
+
+                        if(data.status == 'success'){
+                            Swal.fire(
+                                'Restored!',
+                                data.msg,
+                                'success'
+                            )
+                        }else{
+                            Swal.fire(
+                                'Error!',
+                                data.msg,
+                                'error'
+                            )
+                        }
+                    }, 'json')
+
                     getAbstracts();
                 }
             })
@@ -310,8 +347,12 @@
         fetchAllPapers();
 
         async function fetchAllPapers() {
+            console.log(inActivePapers)
             try {
-                const response = await $.post(`${baseUrlAdmin}getAllPapers`, { submission_type: 'paper' });
+                const response = await $.post(`${baseUrlAdmin}getAllPapers`, {
+                    submission_type: 'paper',
+                    active_status: inActivePapers ? '0' : '1'
+                });
 
                 let table =  $('#abstractTableBody');
                 table.empty();
@@ -337,7 +378,7 @@
 
                     const buttons = generateButtons(paper.id);
 
-                    const category = paper.category.name
+                    const category = paper.category?.name || 'N/A'
                     const assignedReviewers = getAssignedReviewers(paper);
                     const assignedCMEReviewers = getAssignedCMEReviewers(paper);
 
@@ -364,7 +405,7 @@
                 swal.close();
 
                 $('.author_list_row').on('click', function(e) {
-                    console.log($(this).text());
+                    // console.log($(this).text());
                 });
             } catch (error) {
                 console.error('Error fetching abstracts:', error);
@@ -469,8 +510,11 @@
         <button class="btn btn-info btn-sm mt-2 acceptanceBtn" abstract_id="${id}">
             <i class="fas fa-list"></i> Acceptance
         </button>
-        <button class="btn btn-danger btn-sm deleteAbstractBtn mt-2" abstract_id="${id}">
+        <button class="btn btn-danger btn-sm deleteAbstractBtn mt-2" ${inActivePapers ? 'hidden' : ''} abstract_id="${id}">
             <i class="fas fa-times"></i> Delete Abstract
+        </button>
+       <button class="btn btn-secondary btn-sm restoreAbstractBtn mt-2" ${inActivePapers ? '' : 'hidden'} abstract_id="${id}">
+            <i class="fas fa-check"></i> Restore Abstract
         </button>
     `;
         }
@@ -483,10 +527,9 @@
 
         function populateAuthors(paper) {
             if (!paper.authors) return;
-
             paper.authors.forEach((author, i) => {
                 const institution = author.institution ? ` <i class='badge bg-info'>(${author.institution.name})</i>` : '';
-                const copyrightStatus = (author.details && author.details.financial_relationship !== null && author.details.signature_signed_date !== null && $currentDisclosureDate && (author.details.signature_signed_date > $currentDisclosureDate))
+                const copyrightStatus = (author.details && author.disclosure !== null && $currentDisclosureDate && (author.disclosure.updated_at > $currentDisclosureDate))
                     ? "<i class='ms-2 fas fa-check text-success'></i>"
                     : "<i class='ms-2 fas fa-times text-danger'></i>";
 
@@ -528,9 +571,9 @@
                 if (assignedReviewer.review) {
                     let reviewFields = ['review_question_1', 'review_question_2', 'review_question_3'];
                     reviewFields.forEach(field => {
-                        if (assignedReviewer.review[field] === 'n/a') {
+                        if (assignedReviewer.review[field].toLowerCase() === 'n/a') {
                             hasNA = true;
-                        }else if (assignedReviewer.review[field] === 'COI') {
+                        }else if (assignedReviewer.review[field].toLowerCase() === 'coi') {
                             hasCOI = true;
                         }
                     })
@@ -595,7 +638,12 @@
                 paging: false,
                 dom: 'Bfrtip',
                 buttons: ['copy', 'csv', 'excel', 'pdf', 'print'],
-                buttons: { dom: { button: { className: 'btn btn-outline-primary' } } }
+                buttons: { dom: { button: { className: 'btn btn-outline-primary' } } },
+                columnDefs: [
+                    { orderable: true, targets: 0 },
+                    { orderable: true, targets: 1 },
+                    { orderable: false, targets: '_all' }
+                ]
             });
         }
     }
@@ -633,7 +681,7 @@
                 type: 'GET',
                 dataType: 'html',  // Expect HTML response
                 success: function(response) {
-                    console.log(response)
+                    // console.log(response)
                     $modalBody.html(response);
                 },
                 error: function(xhr, status, error) {

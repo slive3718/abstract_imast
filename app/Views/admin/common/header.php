@@ -31,3 +31,7 @@
     <link href="<?=base_url()?>/assets/css/customStyles.css" rel="stylesheet" >
 </head>
 <body>
+<script>
+    let base_url = "<?=base_url()?>";
+    let baseUrlAdmin = "<?=base_url('admin/')?>";
+</script>

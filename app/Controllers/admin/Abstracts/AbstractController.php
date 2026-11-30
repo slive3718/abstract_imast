@@ -35,6 +35,8 @@ use App\Models\SchedulerSessionTalksModel;
 use App\Models\SiteSettingModel;
 use App\Models\UserOrganizationsModel;
 use App\Models\UsersProfileModel;
+use App\Services\AbstractServices;
+use App\Services\AppDisclosureServices;
 use App\Services\InstitutionServices;
 use CodeIgniter\Controller;
 use App\Models\UserModel;
@@ -66,8 +68,6 @@ class AbstractController extends BaseController
     }
 
     public function papers_list(){
-
-
         $header_data = [
             'title' => ''
         ];
@@ -79,6 +79,27 @@ class AbstractController extends BaseController
         $data = [
             'currentDisclosureDate' => $currentDisclosureDate
         ];
+        return
+            view('admin/common/header', $header_data).
+            view('admin/papers_list',$data).
+            view('admin/common/footer')
+            ;
+    }
+
+    public function inactive_papers_list(){
+        $header_data = [
+            'title' => 'Inactive Papers'
+        ];
+
+        $currentDisclosureDate = (new SiteSettingModel())->where(['name' => 'disclosure_current_date'])->first()['value'] ?? '';
+        if(!empty($currentDisclosureDate))
+            $currentDisclosureDate = date('Y-m-d', strtotime($currentDisclosureDate));
+
+        $data = [
+            'currentDisclosureDate' => $currentDisclosureDate,
+            'is_inactive'=>true
+        ];
+
         return
             view('admin/common/header', $header_data).
             view('admin/papers_list',$data).
@@ -260,10 +281,10 @@ class AbstractController extends BaseController
         $UsersModel = (new UserModel());
         $PapersDeputyAcceptanceModel = (new PapersDeputyAcceptanceModel());
         $AdminAbstractCommentModel = new AdminAbstractCommentModel();
+        $AbstractCategoriesModel = new AbstractCategoriesModel();
         $PaperTypeModel = new PaperTypeModel();
         $SettingsModel = new SiteSettingModel();
-        $AbstractCategoriesModel = new AbstractCategoriesModel();
-        
+        $AppDisclosureService = (new AppDisclosureServices());
         $papers = $PapersModel
             ->select('papers.*, paper_type.name as paper_type_name')
             ->join('paper_type', 'papers.type_id = paper_type.type', 'left')
@@ -278,7 +299,7 @@ class AbstractController extends BaseController
             ->where('paper_id', $paper_id)
             ->orderBy('author_order', 'asc')
             ->findAll();
-//        exit;
+
         $userInfo = $UsersModel->find($papers['user_id']);
         $paper_uploads = $PaperUploadsModel->where('paper_id', $paper_id)->orderBy('id', 'desc')->findAll();
         $paper_reviewer_uploads = (new ReviewerPaperUploadsModel())->where('paper_id', $paper_id)->findAll();
@@ -292,9 +313,15 @@ class AbstractController extends BaseController
             })
             ->findAll();
 
+        $authorsIds = array_column($authors, 'author_id');
+        $allAuthorsDisclosure = $AppDisclosureService->getDisclosures($authorsIds);
+        $allAuthorsDisclosure = array_column($allAuthorsDisclosure, null, 'author_id');
+
         foreach ($authorInfo as &$author){
             $author['acceptance'] = (new AuthorAcceptanceModel())->where(['author_id'=> $author['author_id'], 'abstract_id'=>$paper_id])->first();
             $author['institution'] = $author['institution_id'] ? (new InstitutionServices())->getInstitutionWithAddress($author['institution_id']) : [];
+            $author['disclosure'] = $allAuthorsDisclosure[$author['author_id']] ?? [];
+            $author['disclosureStatus'] = $AppDisclosureService->getStatus($author['author_id']);
         }
 
         $deputy_acceptance = $PapersDeputyAcceptanceModel->where('paper_id', $paper_id)->findAll();
@@ -312,7 +339,8 @@ class AbstractController extends BaseController
         $email_templates = (new EmailTemplatesModel())->findAll();
 
         $adminComment = $AdminAbstractCommentModel->where(['paper_id'=>$paper_id, 'admin_id'=>session('user_id')])->first();
-        $designations = (new DesignationsModel())->findAll();
+        $categories = (new AbstractCategoriesModel())->findAll();
+        $designations = (new DesignationsModel())->findAll() ?? [];
         $designations = array_column($designations,'name','id');
 
         // Fetch Categories
@@ -325,7 +353,7 @@ class AbstractController extends BaseController
             'paper_uploads' => $paper_uploads,
             'deputy_acceptance' => $deputy_acceptance,
             'authors'=>$authors,
-            'review_details'=>$reviewDetails,
+            'review_details'=>$reviewDetails ?? [],
             'email_templates'=>$email_templates,
             'admin_acceptance'=>$admin_acceptance,
             'adminComment' => $adminComment,
@@ -685,13 +713,17 @@ class AbstractController extends BaseController
         $result['profile']= (new UsersProfileModel())->where('author_id', $user_id)->first();
         $result['is_cme_reviewer']= (new CMEReviewersModel())->where('cme_reviewer_id', $user_id)->first();
 
-        return json_encode($result);
+        return $this->response->setJSON($result);
     }
 
     public function getAllPapers(){
         $post = $this->request->getPost();
-//        print_R($this->getAllPapersArray($post['submission_type']));exit;
-        return $this->response->setJSON(['status' => 200, "message" => 'success', 'data' => $this->getAllPapersArray($post['submission_type'])]??[]);
+        $submission_type = $post['submission_type'] ?? null;
+        $active_status = $post['active_status'] ?? null;
+        return $this->response->setJSON([
+            'status' => 200, "message" => 'success',
+            'data' => $this->getAllPapersArray($submission_type, $active_status)
+        ]);
 
     }
 
@@ -739,7 +771,8 @@ class AbstractController extends BaseController
     }
 
 
-    public function getAllPapersArray($submission_type) {
+    public function getAllPapersArray($submission_type = null, $active_status = null): array {
+
         try {
             if (empty($submission_type)) {
                 return [];
@@ -762,7 +795,8 @@ class AbstractController extends BaseController
             $CMEReviewers = new CMEReviewersModel();
             $SchedulerModel = (new SchedulerSessionTalksModel());
 
-            $papers = $PapersModel->GetJoinedUser($submission_type)->getResultArray();
+            $papers = $PapersModel->GetJoinedUser($submission_type, $active_status)->getResultArray();
+
             if (empty($papers)) {
                 return [];
             }
@@ -912,14 +946,14 @@ class AbstractController extends BaseController
             $talks = $SchedulerModel->getAllTalks();
             $talksMap = [];
             array_map(function($talk) use (&$talksMap){
-               //return talks in format paper_id => [talk details]
-                // Assuming $talk has 'paper_id' and other talk details
                 $paperId = $talk['abstract_id'];
                 if (!isset($talksMap[$paperId])) {
                     $talksMap[$paperId] = [];
                 }
                 $talksMap[$paperId][] = $talk;
             },$talks);
+
+            $authorsWithDisclosure = (new AppDisclosureServices())->getMappedAuthorsWithDisclosure('valid');
 
             $paper_array = [];
             foreach ($papers as $paper) {
@@ -934,6 +968,7 @@ class AbstractController extends BaseController
                         if (!empty($authorDetails)) {
                             $author['details'] = $authorDetails;
                             $author['acceptance'] = $authorAcceptancesMap[$paperId][$authorId] ?? null;
+                            $author['disclosure'] = $authorsWithDisclosure[$author['author_id']]['disclosure'] ?? null;
                             $author['designations'] = $userDesignationsMap[$authorId] ?? [];
                             $author['institution'] = $userInstitutionsMap[$authorId] ?? [];
                             $user_array[] = $author;
@@ -1207,6 +1242,19 @@ class AbstractController extends BaseController
         }
        
     }
+
+    public function restore_abstract(){
+        $abstract_id = $_POST['abstract_id'];
+        try{
+            $abstractModel = (new PapersModel())->update($abstract_id, ['active_status'=> 1]);
+            if($abstractModel == 1){
+                session()->setFlashdata(['status'=>'success', 'msg'=> 'Abstract restored successfully']);
+                return json_encode(['status'=>'success', 'msg'=> 'Abstract restored successfully']);
+            }
+        }catch(\Exception $e){
+            return json_encode(['status'=>'error', 'msg'=> $e->getMessage()]);
+        }
+    }
  
     public function getReviewerList(){
        $UsersModel = (new UserModel());
@@ -1260,7 +1308,6 @@ class AbstractController extends BaseController
         $maxAssignedRegular = $SiteSettingModel->where('name', 'regular_reviewer_max_assigned_paper')->first();
         $PaperAssignedReviewerModel = new PaperAssignedReviewerModel();
 
-        $sendMail = new PhpMail();
         $assignedRegular = $PaperAssignedReviewerModel
             ->where('reviewer_type', 'regular')
             ->where('paper_id' , $post['paperID'])
@@ -1268,17 +1315,12 @@ class AbstractController extends BaseController
             ->where('is_declined' , 0)
             ->findAll();
 
-//        print_r($assignedRegular);exit;
-
         $alreadyAssignedReviewer = $PaperAssignedReviewerModel
             ->where('reviewer_type', 'regular')
             ->where('paper_id' , $post['paperID'])
             ->where('reviewer_id' , $post['reviewerID'])
             ->first();
 
-//        print_r($alreadyAssignedReviewer);exit;
-
-//        print_r($post['isChecked'] === "true");exit;
         $insertArray = [
             'paper_id'=>$post['paperID'],
             'reviewer_id'=>$post['reviewerID'],
@@ -1293,47 +1335,10 @@ class AbstractController extends BaseController
                 return json_encode(['status'=> 500, 'message'=> "Only 6 reviewers are allowed!", 'data'=>'']);
             }
         }
-        $EmailTemplates = (new EmailTemplatesModel())->find(7);
-//        print_r($MailTemplates);exit
+
         if(empty($alreadyAssignedReviewer)){
             //insert if not existing
             $PaperAssignedReviewerModel->set($insertArray)->insert();
-
-            $user = (new UserModel())->find($post['reviewerID']);
-
-            $email_body = $EmailTemplates['email_body'];
-            $email_body = str_replace('##ABSTRACT_ID##', $post['paperID'], $email_body);
-            $email_body = str_replace('##RECIPIENTS_FULL_NAME##', ucFirst($user['name']).' '.ucFirst($user['surname']), $email_body);
-            $email_body = str_replace('##REVIEW_USERNAME##', ($user['email']), $email_body);
-            $email_body = str_replace('##REVIEW_PASSWORD##', 'Please reset your password in case forgotten. Thank you!', $email_body);
-
-            $from = ['name'=>env('MAIL_FROM'), 'email'=>env('MAIL_FROM_ADDRESS')];
-            $addTo = $user['email'];
-            $subject = $EmailTemplates['email_subject'];
-            $addContent = $email_body;
-//            $mailResult = $sendMail->send($from, $addTo, $subject, $addContent);
-
-            // ###################  Save to Email logs #####################
-            $email_logs_array = [
-                'user_id' => session('user_id'),
-                'add_to' => ($addTo),
-                'subject' => $subject,
-                'ref_1' => 'assign_paper',
-                'add_content' => $addContent,
-                'send_from' => "PC",
-                'send_to' => "Regular",
-                'level' => "Info",
-                'template_id' => $EmailTemplates['id'],
-                'paper_id' => $post['paperID'],
-                'user_agent' => $this->request->getUserAgent()->getBrowser(),
-                'ip_address' => $this->request->getIPAddress(),
-            ];
-
-//            if($mailResult) {
-//                $email_logs_array['status'] = $mailResult->statusCode;
-//                (new EmailLogsModel())->saveToMailLogs($email_logs_array);
-//            }
-
             return json_encode(['status'=> 200, 'message'=> "success", 'data'=>'']);
         }else{
             //update if existing
@@ -1583,25 +1588,29 @@ class AbstractController extends BaseController
 
     public function edit_papers_submission( $paper_id = null){
 
-        $paper = (new PapersModel())->where('id', $paper_id)->first();
-        $divisions = (new DivisionsModel())->findAll();
+        $paper = (new PapersModel())->where('id', $paper_id)->asArray()->first();
+        $categories = (new AbstractCategoriesModel())->orderBy('name', 'asc')->findAll();
+        $subcategories = (new AbstractSubCategoriesModel())->orderBy('name', 'asc')->findAll();
         $paper_type = (new PaperTypeModel())->findAll();
-
 
         if(!$paper){
             return 'error';
         }
 
         $header_data = [
-            'title' => "Paper Details"
+            'title' => "Abstract Details"
         ];
+
         $data = [
             'paper' => $paper,
             'paper_id'=>$paper_id,
-            'divisions' => $divisions ?? '',
             'paper_type' => $paper_type ?? '',
+            'categories' => $categories ?? '',
+            'subcategories' => $subcategories ?? '',
             'is_edit' => 1
         ];
+
+//        print_r($data['paper']);exit;
         return
             view('admin/common/header', $header_data).
             view('admin/papers_submission',$data).
@@ -1666,53 +1675,38 @@ class AbstractController extends BaseController
             ;
     }
 
-    public function update_abstract_ajax(){
-
-        // Get the POST data
-        $post = $this->request->getPost();
-        $papersModel = (new PapersModel());
-        $update_array = [];
-
-        if (isset($post['division'])) {
-            $update_array['division_id'] = (int)($post['division'] ?? NULL);
-        }
-
-        if (isset($post['paper_type'])) {
-            $update_array['type_id'] = (int)($post['paper_type'] ?? NULL);
-        }
-
-        if (isset($post['title'])) {
-            $update_array['title'] = $post['title'] ?? NULL;
-        }
-
-        if (isset($post['summary'])) {
-            $update_array['summary'] = $post['summary'] ?? NULL;
-        }
-
-        if (isset($post['is_interested'])) {
-            $update_array['is_ijmc_interested'] = (int)($post['is_interested'] ?? NULL);
-        }
-
-        if (isset($post['assigned_id'])) {
-            $update_array['assigned_id'] = trim($post['assigned_id']);
-        }
-
-        try {
-            $affectedRows = $papersModel->where(['id' => $post['paper_id']])->set($update_array)->update();
-        }catch (\Exception $e){
-            session()->setFlashdata('status', 'error');
-            session()->setFlashdata(['notification' => $e->getMessage()]);
-            return json_encode(['status' => 500, 'msg' => "Paper Updated Failed", 'data' =>'']);
-        }
-        // Check if update was successful
-        if ($affectedRows > 0) {
-            // Update was successful
-            session()->setFlashdata('status', 'success');
-            session()->setFlashdata(['notification' => 'Submission Updated Successfully.']);
-            return json_encode(['status' => 200, 'msg' => "Paper Updated Successfully", 'data' => ['insert_id'=>$post['paper_id']]]);
-        }
+    public function update_paper_ajax(){
+       $post = $this->request->getPost();
+       $updateResult = (new AbstractServices())->process_update_paper($post);
+       return $this->response->setJSON($updateResult);
     }
 
+    public function add_author_ajax(){
+        $post = $this->request->getPost();
+        $processAddAuthor = (new AbstractServices())->process_add_author($post);
+        return $this->response->setJSON($processAddAuthor);
+    }
+
+    public function assign_abstract_author($post = null) {
+        if($post == null){
+            $post = $this->request->getPost();
+        }
+        $processAssignment = (new AbstractServices())->proccess_assign_abstract_author($post);
+        return $this->response->setJSON($processAssignment);
+    }
+
+    public function update_paper_authors()
+    {
+        $post = $this->request->getPost();
+        $result = (new AbstractServices())->process_update_paper_author($post);
+        return $this->response->setJSON($result);
+    }
+
+    public function quick_add_author(){
+        $post = $this->request->getPost();
+        $quickAddAuthorResult = (new AbstractServices())->process_quick_add_author($post);
+        return $this->response->setJSON($quickAddAuthorResult);
+    }
     public function update_individual_panel_ajax(){
         $post = $this->request->getPost();
         $PanelistPaperSubModel = (new PanelistPaperSubModel());
@@ -1824,24 +1818,30 @@ class AbstractController extends BaseController
 
         $UsersModel = (new UserModel());
         $papersModel = (new PapersModel());
-        $papers = $papersModel->find($paper_id);
-        $UsersProfileModel = (new UsersProfileModel());
+        $paper = $papersModel->asArray()->find($paper_id);
+
         $recentAuthors = (new PaperAuthorsModel())
-            ->join($this->shared_db_name.'.users u', 'paper_authors.author_id = u.id')
-            ->where('paper_id', $paper_id)
+            ->select('paper_authors.*, u.name, u.surname')
+            ->join($UsersModel->db->database.'.users u', 'paper_authors.author_id = u.id', 'left')
+            ->join($papersModel->table. ' p', 'paper_authors.paper_id = p.id', 'left')
+            ->where('p.user_id', $paper['user_id'])
             ->where('author_type', 'author')
             ->findAll();
 
         $disclosure_current_date = (new SiteSettingModel())->where('name', 'disclosure_current_date')->first()['value'];
+        $admin_acceptance = (new AdminAcceptanceModel())->where('abstract_id', $paper_id)->first();
 
         $header_data = [
-            'title' => "Authors and Copyright"
+            'title' => "Authors and Disclosure Panel"
         ];
+
         $data = [
             'id' => $this->request->uri->getSegment(4),
             'paper_id' => $paper_id,
-            'abstract_details'=>($papers)?:'',
-            'recentAuthors'=>$recentAuthors
+            'paper'=> $paper ? :'',
+            'recentAuthors'=>$recentAuthors,
+            'disclosure_current_date'=>$disclosure_current_date,
+            'admin_acceptance'=>$admin_acceptance
         ];
         return
             view('admin/common/header', $header_data).
@@ -1849,7 +1849,6 @@ class AbstractController extends BaseController
             view('admin/common/footer')
             ;
     }
-
     public function panel_coordinators($paper_id){
 
         $post = $this->request->getPost();
@@ -2195,7 +2194,14 @@ class AbstractController extends BaseController
         return $this->response->setJson((new UserModel())->orderBy('surname', 'ASC')
             ->where('is_deputy_reviewer', 1)
             ->orWhere('is_session_moderator', 1)
-            ->findAll());
+            ->findAll()) ?? [];
+    }
+
+    public function getAllTableModerators(){
+        $this->response->setStatusCode(200);
+        return $this->response->setJson((new UserModel())->orderBy('surname', 'ASC')
+            ->Where('is_table_moderator', 1)
+            ->findAll()) ?? [];
     }
 
     public function getAllPaperType(){
@@ -2223,6 +2229,8 @@ class AbstractController extends BaseController
             ->asArray()
             ->first();
 
+        //fetching disclosure from new table
+        $disclosure = (new AppDisclosureServices())->getDisclosure($user_id);
         $organizations = $OrganizationsModel->findAll();
         $affiliations = $AffiliationsModel->findAll();
 
@@ -2239,22 +2247,18 @@ class AbstractController extends BaseController
                 $selectedOrganizations[$org['id']] = [
                     'organization_id' => $org['organization_id'], // Fixed ID to match organization_id
                     'affiliations' => json_decode($org['affiliation'], true) ?? [],
+                    'affiliations_stocks' => json_decode($org['affiliations_stocks'] ?? '[]', true) ?? [],
                     'custom_organization' => $org['custom_organization'] ?? null,
+                    'other_affiliation' => $org['other_affiliation'] ?? null,
                     'relationship_ended' => $org['relationship_ended'] ?? null
                 ];
             }
         }
 
         $attestation = (new AttestationModel())->where('author_id', $user_id)->first();
-
-
-        $header_data = [
-            'title' => "Print/Preview"
-        ];
-
-
         $data = [
             'author' => $author,
+            'disclosure' => $disclosure,
             'organizations' => $organizations,
             'affiliations' => $affiliations,
             'selectedOrganizations' => $selectedOrganizations,
@@ -2264,5 +2268,4 @@ class AbstractController extends BaseController
 
         return view('admin/renders/author_disclosure_preview', $data);
     }
-
 }

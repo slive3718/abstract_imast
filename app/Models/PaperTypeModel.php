@@ -20,4 +20,9 @@ class PaperTypeModel extends Model
             ->where('type', $type_id)
             ->asArray()->first();
     }
+
+    public function getPaperTypeMappedColumn(){
+        $result = $this->asArray()->findAll();
+        return array_column($result, null, 'id');
+    }
 }

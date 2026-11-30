@@ -14,14 +14,13 @@
         <div class="card p-lg-5 p-md-2 p-sm-1 p-xs-1 shadow">
             <?php
             if (session('user_type') == 'admin' && !empty($paper_id)) {
-                $actionUrl = base_url('admin/update_abstract_ajax');
+                $actionUrl = base_url('admin/update_paper_ajax');
             } elseif (!empty($paper_id)) {
                 $actionUrl = base_url('user/update_paper_ajax');
             } else {
                 $actionUrl = base_url('user/submit_paper_ajax');
             }
             ?>
-
 
             <form id="abstractSubmissionForm"  action="<?= $actionUrl ?>" method="post">
                 <input type="hidden" value="<?=(isset($paper_id) && !empty($paper_id))? $paper_id : ''?>" name="paper_id">
@@ -36,7 +35,7 @@
                             <div class="form-check">
                                 <?php if(!empty($paper_type)):
                                     foreach ($paper_type as $type):
-                                        if($type->id !== '4'):
+                                        if(!in_array($type->id, ['4', '5', '6'])):
                                             ?>
                                             <input type="radio" value="<?=$type->id?>" id="paper_type_<?=$type->id?>" name="paper_type" class="form-check-input" <?=(isset($paper) && $paper['type_id'] && $paper['type_id'] == $type->id? 'checked':'')?> required >
                                             <label class="form-check-label" for="paper_type_<?=$type->id?>"><?=$type->name?></label>
@@ -252,19 +251,6 @@
                     </div>
                 </div>
 
-                <!-- ##########   Question 11: Additional Notes ############### -->
-<!--                <div class="row additional-notes">-->
-<!--                    <div class="col mt-4">-->
-<!--                        <div id="additional-notes-container">-->
-<!--                            <label for="additional_notes" class="title">-->
-<!--                                Additional Notes-->
-<!--                            </label>-->
-<!--                            <textarea name="additional_notes" id="additional_notes" class="form-control" rows="4" placeholder="Enter any additional notes...">--><?php //=(!empty($paper) ? $paper['additional_notes'] : '')?><!--</textarea>-->
-<!--                            <label class="counted_words fw-bolder"></label>-->
-<!--                        </div>-->
-<!--                    </div>-->
-<!--                </div>-->
-
                 <!-- ##########   Question 11: Image Caption : for counting purposes only ############### -->
                 <div class="row image_caption" style="display: none">
                     <div class="col mt-4">
@@ -305,35 +291,13 @@
     </div>
 </main>
 <script src="<?=base_url()?>assets/js/helpers.js?v=1"></script>
+<script  type="text/javascript" src="<?=base_url('assets/js/submissionFunction.js?v=2')?>"></script>
 <script>
     let totalWordsCount = 0;
     let userID = `<?=session('user_id')??''?>`;
     let previousUrl = "<?= $previous_url ?? ''?>"
     let previousPage = "<?= $previous_page ?? '' ?>"
     $(function(){
-        // $('.summernote').summernote({
-        //     tabsize: 2,
-        //     height: 120,
-        //     toolbar: [
-        //         ['font', ['bold', 'italic', 'underline', 'clear', 'superscript', 'subscript']],
-        //     ]
-        //     ,callbacks: {
-        //         onKeyup: function(e) {
-        //             let idProp = $(this).attr('id');
-        //             let limit =  $(this).attr('limit');
-        //             if( parseInt(countWords($(this).val())) > parseInt(limit) ){
-        //                 $('#'+idProp+'WordsCountExceeded').removeClass('d-none').html(limit+' words limit exceeded!!')
-        //             }else{
-        //                 $('#'+idProp+'WordsCountExceeded').addClass('d-none').html('')
-        //             }
-        //             $('#'+idProp+'WordsCount').html(countWords($(this).val()))
-        //             $('#totalWordsCount').html(countTotalWords())
-        //         }
-        //     },
-        //     disableEnter: true,
-        //     enterHtml: '',
-        // });
-
         abstract_body_counter();
     })
 
@@ -343,40 +307,34 @@
             'textarea.countWords',  // Textarea selector
             '.counted_words',       // Word count display
             '#abstract_body_count', // Total word count display
-            'words',
+            'chars',
         );
 
         CharCounterHelper.init(
-            'textarea.countWords',  // Textarea selector
-            '.counted_words',       // Word count display
+            'textarea.countWordsCaption', // Caption textarea selector
+            '.counted_words_caption',     // Caption count display
             '#image_caption_body_count', // Total word count display
-            'words',
+            'chars',
         );
 
-
-        $('textarea.countWords').on('input', function(){
-            let total_body_count = parseInt($('#abstract_body_count').text())
-            let remaining = 2500 - total_body_count;
-            $('#remaining_caption_count').text(remaining)
-        })
-
-
-        $('textarea.countWords').on('input', function(){
-            let abstract_body_count = $('#abstract_body_count').text();
-            let image_caption_body_count = $('#image_caption_body_count').text();
-
-            if(parseInt(abstract_body_count) + parseInt(image_caption_body_count) > 2500){
-                toastr.error('Total of description already exceed 2500 words!')
+        function updateAbstractBodyLimit() {
+            const abstractBodyCount = parseInt($('#abstract_body_count').text(), 10) || 0;
+            const imageCaptionCount = $('#image_caption').val().length;
+            const remaining = Math.max(0, 2500 - abstractBodyCount - imageCaptionCount);
+            $('#remaining_caption_count').text(remaining);
+            if (abstractBodyCount + imageCaptionCount > 2500) {
+                toastr.error('Total of description already exceeds 2500 characters!')
                 $('#abstract_body_count').closest('div').addClass('text-danger')
                 $('#abstract_body_count').closest('div').removeClass('text-success')
-            }else{
+            } else {
                 $('#abstract_body_count').closest('div').addClass('text-success')
                 $('#abstract_body_count').closest('div').removeClass('text-danger')
             }
-        })
+        }
 
-        $('textarea.countWords').trigger('input');
-        $('textarea.countWordsCaption').trigger('input');
+        $('textarea.countWords, textarea.countWordsCaption').on('input', updateAbstractBodyLimit);
+
+        $('textarea.countWords, textarea.countWordsCaption').trigger('input');
     }
 
 

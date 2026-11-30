@@ -16,14 +16,20 @@
             <ul class="navbar-nav mb-2 mb-lg-0 ms-auto">
                 <?php if(session('user_id') && session('is_super_admin') == 1): ?>
                     <li class="nav-item">
-                        <a class="nav-link" aria-current="page" href="<?=base_url()?>/admin/papers_list">
-                            <button type="button" class="btn btn-outline-light">Papers List <i class="fa-solid fa-list"></i></button>
+                        <a href="<?=base_url()?>/admin/statistics" class="btn btn-outline-light mt-2">
+                            Statistics <i class="fa-solid fa-chart-bar"></i>
                         </a>
                     </li>
-                    <li class="nav-item">
-                        <a class="nav-link" aria-current="page" href="<?=base_url()?>/admin/panels_list">
-                            <button type="button" class="btn btn-outline-light">Panels List <i class="fa-solid fa-list"></i></button>
-                        </a>
+                    <li class="nav-item dropdown">
+                        <div class="nav-link">
+                            <button type="button" class="btn btn-outline-light dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
+                                Papers List <i class="fas fa-list"></i>
+                            </button>
+                            <ul class="dropdown-menu">
+                                <li><a class="dropdown-item" href="<?=base_url().'admin/papers_list'?>" title="all active papers">Active Papers</a></li>
+                                <li><a class="dropdown-item" href="<?=base_url().'admin/inactive_papers_list'?>" title="all deleted papers">Inactive Papers</a></li>
+                            </ul>
+                        </div>
                     </li>
 
                     <!-- Users Dropdown -->
@@ -77,6 +83,7 @@
                                 <li><a class="dropdown-item" href="<?=base_url().'admin/report/all_abstract_data'?>">All Abstracts Data</a></li>
                                 <li><a class="dropdown-item" href="<?=base_url().'admin/report/agendaToWord'?>">Agenda Report Data</a></li>
                                 <li><a class="dropdown-item" href="<?=base_url().'admin/report/srr_report'?>">SRR Report</a></li>
+                                <li><a class="dropdown-item" href="<?=base_url().'admin/report/scores_and_comments_report'?>">Scores and Comments Report</a></li>
                                 <li><a class="dropdown-item" href="<?=base_url().'admin/report/cme_reviews_report'?>">CME Report</a></li>
                                 <li><a class="dropdown-item" href="<?=base_url().'admin/report/all_accepted_authors_disclosures_report'?>">All Accepted Authors Disclosure Report</a></li>
                                 <li><a class="dropdown-item" href="<?=base_url().'admin/report/all_accepted_authors_index_report'?>">All Accepted Authors Index Report</a></li>

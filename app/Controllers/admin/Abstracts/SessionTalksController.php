@@ -33,6 +33,16 @@ class SessionTalksController extends SchedulerController
             view('admin/common/footer');
     }
 
+    private function buildTalkKey($abstractId, $paperSubId = null): string
+    {
+        return (($abstractId ?? 'custom') . '_' . ($paperSubId ?? 'custom'));
+    }
+
+    private function isCustomTalk($abstractId): bool
+    {
+        return !$abstractId || strpos((string) $abstractId, 'custom_') === 0;
+    }
+
     function create()
     {
         $post = $this->request->getPost();
@@ -44,73 +54,186 @@ class SessionTalksController extends SchedulerController
             return $this->response->setJSON(['status' => 'error', 'message' => 'Schedule Id not found!']);
         }
 
+        if (!is_array($talks)) {
+            return $this->response->setJSON([
+                'status' => 'error',
+                'message' => 'Invalid schedule items.',
+            ])->setStatusCode(400);
+        }
+
+        foreach ($talks as $talk) {
+            if (!is_array($talk)) {
+                return $this->response->setJSON([
+                    'status' => 'error',
+                    'message' => 'Invalid schedule items.',
+                ])->setStatusCode(400);
+            }
+
+            $itemType = $talk['item_type'] ?? 'talk';
+            if (!in_array($itemType, ['talk', 'heading'], true)) {
+                return $this->response->setJSON([
+                    'status' => 'error',
+                    'message' => 'Invalid schedule item type.',
+                ])->setStatusCode(400);
+            }
+
+            if ($itemType === 'heading') {
+                $itemTitle = $talk['item_title'] ?? '';
+                if (!is_string($itemTitle) || trim($itemTitle) === '' || mb_strlen($itemTitle) > 555) {
+                    return $this->response->setJSON([
+                        'status' => 'error',
+                        'message' => 'Section headings must have a title of 555 characters or fewer.',
+                    ])->setStatusCode(400);
+                }
+            }
+        }
+
         $sessionTalks = new SchedulerSessionTalksModel();
         $existingTalks = $sessionTalks
-            ->select('id, abstract_id, time_start, time_end, duration, sort, break_duration, paper_sub_id')
+            ->select('id, item_type, item_title, abstract_id, time_start, time_end, duration, sort, break_duration, paper_sub_id, custom_abstract_desc')
             ->where('scheduler_event_id', $scheduler_event_id)
             ->findAll();
 
-        // Group existing talks by `abstract_id` and `paper_sub_id`
+        // Group existing talks by `abstract_id` and `paper_sub_id`.
         $existingTalksLookup = [];
+        $existingTalksById = [];
         foreach ($existingTalks as $existingTalk) {
-            $key = $existingTalk['abstract_id'] . '_' . $existingTalk['paper_sub_id'];
-            $existingTalksLookup[$key] = $existingTalk;
+            $existingTalksById[$existingTalk['id']] = $existingTalk;
+            if (($existingTalk['item_type'] ?? 'talk') !== 'heading' && !$this->isCustomTalk($existingTalk['abstract_id'])) {
+                $key = $this->buildTalkKey($existingTalk['abstract_id'], $existingTalk['paper_sub_id']);
+                $existingTalksLookup[$key] = $existingTalk;
+            }
+        }
+
+        $dedupedTalks = [];
+        $seenTalkKeys = [];
+        foreach ($talks as $talk) {
+            if (($talk['item_type'] ?? 'talk') === 'heading') {
+                $dedupedTalks[] = $talk;
+                continue;
+            }
+
+            $abstractId = $talk['abstract_id'] ?? null;
+            $paperSubId = $talk['paper_sub_id'] ?? null;
+            if ($this->isCustomTalk($abstractId)) {
+                $dedupedTalks[] = $talk;
+                continue;
+            }
+
+            $key = $this->buildTalkKey($abstractId, $paperSubId);
+
+            if (in_array($key, $seenTalkKeys, true)) {
+                continue;
+            }
+
+            $seenTalkKeys[] = $key;
+            $dedupedTalks[] = $talk;
         }
 
         $talkDataArray = []; // New talks
-        $filteredKeys = []; // Track keys of valid talks
-        if ($talks) {
-            foreach ($talks as $index => $talk) {
-                $abstractId = $talk['abstract_id'];
+        $processedExistingIds = [];
+        if ($dedupedTalks) {
+            foreach ($dedupedTalks as $index => $talk) {
+                $talkId = $talk['talk_id'] ?? null;
+                if (($talk['item_type'] ?? 'talk') === 'heading') {
+                    $itemTitle = trim($talk['item_title']);
+                    $headingData = [
+                        'item_type' => 'heading',
+                        'item_title' => $itemTitle,
+                        'abstract_id' => null,
+                        'paper_sub_id' => null,
+                        'scheduler_event_id' => $scheduler_event_id,
+                        'time_start' => null,
+                        'time_end' => null,
+                        'duration' => null,
+                        'sort' => $index + 1,
+                        'break_duration' => null,
+                        'custom_abstract_desc' => null,
+                    ];
+                    $existingHeading = $talkId && isset($existingTalksById[$talkId])
+                        && ($existingTalksById[$talkId]['item_type'] ?? 'talk') === 'heading'
+                        ? $existingTalksById[$talkId]
+                        : null;
+
+                    if ($existingHeading) {
+                        if (
+                            $headingData['item_title'] !== $existingHeading['item_title'] ||
+                            $headingData['sort'] !== $existingHeading['sort']
+                        ) {
+                            $sessionTalks->update($existingHeading['id'], $headingData);
+                        }
+                        $processedExistingIds[] = $existingHeading['id'];
+                    } else {
+                        $talkDataArray[] = $headingData;
+                    }
+                    continue;
+                }
+
+                $abstractId = $talk['abstract_id'] ?? null;
                 $paperSubId = $talk['paper_sub_id'] ?? null;
+                $isCustomTalk = $this->isCustomTalk($abstractId);
 
                 $talkData = [
-                    'abstract_id' => $abstractId,
+                    'item_type' => 'talk',
+                    'item_title' => null,
+                    'abstract_id' => $isCustomTalk ? null : $abstractId,
                     'scheduler_event_id' => $scheduler_event_id,
                     'time_start' => date('Y-m-d H:i:s', strtotime($talk['start_time'])),
                     'time_end' => date('Y-m-d H:i:s', strtotime($talk['end_time'])),
                     'duration' => $talk['duration'],
                     'sort' => $index + 1,
                     'break_duration' => $talk['break_duration'],
-                    'custom_abstract_desc' => $talk['custom_desc'],
+                    'custom_abstract_desc' => $talk['custom_desc'] ?? null,
                     'paper_sub_id' => $paperSubId,
                 ];
 
-                $key = $abstractId . '_' . $paperSubId;
+                $key = $this->buildTalkKey($abstractId, $paperSubId);
+                $existingTalk = $talkId && isset($existingTalksById[$talkId])
+                    ? $existingTalksById[$talkId]
+                    : (!$isCustomTalk ? ($existingTalksLookup[$key] ?? null) : null);
 
-                if (isset($existingTalksLookup[$key])) {
-                    // Check if updates are needed
-                    $existingTalk = $existingTalksLookup[$key];
+                if ($existingTalk) {
                     if (
                         $talkData['time_start'] !== $existingTalk['time_start'] ||
                         $talkData['time_end'] !== $existingTalk['time_end'] ||
                         $talkData['duration'] !== $existingTalk['duration'] ||
                         $talkData['sort'] !== $existingTalk['sort'] ||
                         $talkData['break_duration'] !== $existingTalk['break_duration'] ||
-                        $talkData['paper_sub_id'] !== $existingTalk['paper_sub_id']
+                        $talkData['paper_sub_id'] !== $existingTalk['paper_sub_id'] ||
+                        ($existingTalk['item_type'] ?? 'talk') !== 'talk' ||
+                        ($talkData['custom_abstract_desc'] ?? null) !== ($existingTalk['custom_abstract_desc'] ?? null)
                     ) {
-                        // Update the existing talk
                         $sessionTalks->update($existingTalk['id'], $talkData);
                     }
+                    $processedExistingIds[] = $existingTalk['id'];
                 } else {
-                    // Add new talk
                     $talkDataArray[] = $talkData;
                 }
-
-                // Mark this key as processed
-                $filteredKeys[] = $key;
             }
 
-            // Remove talks if any are marked for deletion
+            foreach ($existingTalks as $existingTalk) {
+                if (!in_array($existingTalk['id'], $processedExistingIds, true)) {
+                    $sessionTalks->delete($existingTalk['id']);
+                }
+            }
+
             if (!empty($removedTalks)) {
-                $sessionTalks->whereIn('abstract_id', $removedTalks)->delete();
+                $removedTalks = array_values(array_filter(
+                    (array) $removedTalks,
+                    fn($value) => is_numeric($value) && (int) $value > 0
+                ));
+                if ($removedTalks) {
+                    $sessionTalks
+                        ->where('scheduler_event_id', $scheduler_event_id)
+                        ->whereIn('abstract_id', $removedTalks)
+                        ->delete();
+                }
             }
 
             if (!empty($talkDataArray)) {
                 $sessionTalks->insertBatch($talkDataArray);
             }
         } else {
-            // If no talks are provided, delete all associated with the scheduler_event_id
             $sessionTalks->where('scheduler_event_id', $scheduler_event_id)->delete();
         }
 

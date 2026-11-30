@@ -59,6 +59,98 @@
 
 <script>
     let baseUrlReviewer = "<?=base_url().'reviewer/'?>";
+    const reviewerUserId = "<?=session('user_id')?>";
+    const reviewerOrderStorageKey = `reviewer_abstract_order_${reviewerUserId}`;
+
+    function getCookieValue(name) {
+        const match = document.cookie.match(new RegExp('(?:^|; )' + name.replace(/([.$?*|{}()\[\]\\\/\+^])/g, '\\$1') + '=([^;]*)'));
+        return match ? decodeURIComponent(match[1]) : null;
+    }
+
+    function getStoredOrder() {
+        try {
+            const localValue = localStorage.getItem(reviewerOrderStorageKey);
+            if (localValue) {
+                const parsed = JSON.parse(localValue);
+                return Array.isArray(parsed) ? parsed : [];
+            }
+        } catch (e) {
+            // localStorage may be blocked; fall back to cookie.
+        }
+
+        const cookieValue = getCookieValue(reviewerOrderStorageKey);
+        if (!cookieValue) {
+            return [];
+        }
+
+        try {
+            const parsed = JSON.parse(cookieValue);
+            return Array.isArray(parsed) ? parsed : [];
+        } catch (e) {
+            return [];
+        }
+    }
+
+    function setStoredOrder(order) {
+        const normalizedOrder = Array.isArray(order) ? order : [];
+
+        try {
+            localStorage.setItem(reviewerOrderStorageKey, JSON.stringify(normalizedOrder));
+        } catch (e) {
+            // Ignore and still write cookie fallback.
+        }
+
+        const maxAge = 60 * 60 * 24 * 90; // 90 days
+        document.cookie = `${reviewerOrderStorageKey}=${encodeURIComponent(JSON.stringify(normalizedOrder))}; path=/; max-age=${maxAge}; SameSite=Lax`;
+    }
+
+    function shuffleArray(items) {
+        const copy = items.slice();
+        for (let i = copy.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [copy[i], copy[j]] = [copy[j], copy[i]];
+        }
+        return copy;
+    }
+
+    function isReviewed(item) {
+        return !!(item && item.reviews && item.reviews.total_score);
+    }
+
+    function hasValidAbstract(item) {
+        return !!(item && item.abstracts && item.abstracts.id);
+    }
+
+    function buildStableReviewerOrder(data) {
+        const validData = Array.isArray(data) ? data.filter(hasValidAbstract) : [];
+        const currentIds = validData.map(item => item.abstracts.id);
+        const validIdSet = new Set(currentIds);
+        const storedOrder = getStoredOrder().filter(id => validIdSet.has(id));
+        const storedIdSet = new Set(storedOrder);
+
+        const newIds = currentIds.filter(id => !storedIdSet.has(id));
+        const nextOrder = storedOrder.concat(shuffleArray(newIds));
+        setStoredOrder(nextOrder);
+
+        const orderIndex = {};
+        nextOrder.forEach((id, index) => {
+            orderIndex[id] = index;
+        });
+
+        return validData.slice().sort((a, b) => {
+            // Show reviewed items first, then follow stable one-time randomized order.
+            const reviewedRankA = isReviewed(a) ? 0 : 1;
+            const reviewedRankB = isReviewed(b) ? 0 : 1;
+            if (reviewedRankA !== reviewedRankB) {
+                return reviewedRankA - reviewedRankB;
+            }
+
+            const indexA = orderIndex[a.abstracts.id] ?? Number.MAX_SAFE_INTEGER;
+            const indexB = orderIndex[b.abstracts.id] ?? Number.MAX_SAFE_INTEGER;
+            return indexA - indexB;
+        });
+    }
+
     $(function(){
 
         getAbstracts();
@@ -153,24 +245,28 @@
         $.post(baseUrlReviewer+'getAllReviewerAbstracts', function(response){
             // console.log(response[0]);
             $('#abstractTableBody').html('');
-            const shuffledData = response.data.sort(() => Math.random() - 0.5);
-            $.each(shuffledData, function(i, val){
-                console.log(val);
+            const orderedData = buildStableReviewerOrder(response.data || []);
+            $.each(orderedData, function(i, val){
                 let reviewBtn  = '<button class="btn btn-success btn-sm reviewBtn" abstract_id='+val.abstracts.id+'> Review </button>'
-                let declinedBtn  = '<button class="btn btn-danger btn-sm declineBtn" abstract_id='+val.abstracts.id+'> Decline </button>'
+                // let declinedBtn  = '<button class="btn btn-danger btn-sm declineBtn" abstract_id='+val.abstracts.id+'> Decline </button>'
+
+                const abstractTitle = val.abstracts.title ? val.abstracts.title.replace( /<.*?>/g, '' ) : '';
+                const abstractCategory = (val.abstract_categories && val.abstract_categories.name) ? val.abstract_categories.name : '';
+                const totalScore = (val.reviews && val.reviews.total_score) ? val.reviews.total_score : '';
 
                 $('#abstractTableBody').append('<tr>'+
                     '<td>'+val.abstracts.custom_id+'</td>'+
-                    '<td>'+val.abstracts.title.replace( /<.*?>/g, '' ) +'</td>'+
-                    '<td>'+(val.abstract_categories ? val.abstract_categories.name : "") +'</td>'+
-                    '<td id="rating_'+val.abstracts.id+'">'+(val.reviews && val.reviews.total_score ? val.reviews.total_score:'')+'</td>'+
-                    '<td>'+reviewBtn +" "+((val.reviews)?'':declinedBtn)+'</td>'+
+                    '<td>'+abstractTitle+'</td>'+
+                    '<td>'+abstractCategory+'</td>'+
+                    '<td id="rating_'+val.abstracts.id+'">'+totalScore+'</td>'+
+                    '<td>'+reviewBtn+'</td>'+
                     '</tr>')
             })
 
             $('#abstractTable').DataTable({
-                // Optional: Disable initial sorting to maintain random order
-                "order": []
+                "order": [],        // keep your existing random order
+                "pageLength": 100,  // default rows per page
+                "lengthMenu": [[25, 50, 100, 250, -1], [25, 50, 100, 250, "All"]]  // dropdown options
             });
         },'json')
     }

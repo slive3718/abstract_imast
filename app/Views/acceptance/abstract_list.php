@@ -74,14 +74,26 @@
                         </tr>
                     </thead>
                     <tbody id="presenterFormsTableBody">
+                    <?php
+                    $disclosureStatus = $app_disclosure['disclosure_status'] ?? '';
+                    $signedDate       = ($app_disclosure['disclosure']['updated_at']) ?? ($app_disclosure['disclosure']['created_at']) ?? '';
+                    $signedDate       = date("Y-m-d", strtotime($signedDate));
+                    $disclosureUrl    = base_url('author/financial_relationship_disclosure/');
+                    $badge = match ($disclosureStatus) {
+                        'valid'      => '<span class="badge bg-success text-white">Current ' . $signedDate . '</span>',
+                        'incomplete' => '<span class="badge bg-warning text-dark">Outdated ' . $signedDate . '</span>',
+                        default      => '<span class="badge bg-danger text-white">Incomplete</span>',
+                    };
+                    ?>
+
                     <tr>
-                        <td> Financial Relationship Disclosure</td>
-                        <td> January 6, 2026 </td>
-                        <td> <?= ( !empty($user_data) && !empty($user_data['signature_signed_date']) ? strtotime($user_data['signature_signed_date']) > strtotime($disclosure_current)
-                                ? '<span class="badge bg-success text-white">Current '.date('m-d-Y',strtotime($user_data['signature_signed_date'])).' </span>'
-                                : '<span class="badge bg-warning text-dark"> Outdated '.date('m-d-Y',strtotime($user_data['signature_signed_date'])).' </span>'
-                                : '<span class="badge bg-danger text-white">Incomplete</span>') ?></td>
-                        <td class="text-end"> <a href="<?=base_url().'author/financial_relationship_disclosure/'?>" target="_blank" class="btn btn-success btn-sm w-100"> Open </a></td>
+                        <td>Financial Relationship Disclosure</td>
+                        <td>January 8, 2027</td>
+                        <td><?= $badge ?></td>
+                        <td class="text-end">
+                            <a href="<?= $disclosureUrl ?>" target="_blank" rel="noopener noreferrer"
+                               class="btn btn-success btn-sm w-100">Open</a>
+                        </td>
                     </tr>
                    <!-- <tr>
                         <td> Attestation </td>
@@ -91,7 +103,7 @@
                     </tr>-->
                     <tr>
                         <td> Non-Exclusive License</td>
-                        <td> January 6, 2026 </td>
+                        <td> January 8, 2027 </td>
                         <td> <?= ( !empty($user_data) && !empty($user_data['non_exclusive_license_date']) ? strtotime($user_data['non_exclusive_license_date']) > strtotime($non_exclusive_current)
                                 ? '<span class="badge bg-success text-white">Current  '.date('m-d-Y', strtotime($user_data['non_exclusive_license_date'])).'</span>'
                                 : '<span class="badge bg-warning text-dark"> Outdated '.date('m-d-Y', strtotime($user_data['non_exclusive_license_date'])).'</span>'
@@ -119,7 +131,7 @@
                         <tr>
                             <td>Meeting Website: Housing, Registration, Program and AV Guidelines </td>
                             <td></td>
-                            <td><a href="https://www.srs.org/Meetings-Conferences/IMAST/IMAST2026" target="_blank" class="btn btn-success btn-sm w-100"> Open </a></td>
+                            <td><a href="https://www.srs.org/Meetings-Conferences/IMAST/IMAST2027" target="_blank" class="btn btn-success btn-sm w-100"> Open </a></td>
                         </tr>
                     </tbody>
                 </table>
@@ -136,15 +148,13 @@
     $(function(){
 
         FlashHelper.init(flashData, {showConfirmButton: true});
-
-        $('.moderatorDiv').hide();
         getAbstracts();
         getModeratorAcceptance();
         $("#abstractTableBody").on('click', '.openBtn', function(){
             let abstract_id = $(this).attr('abstract_id')
             let acceptance_type = $(this).data('accepted-for')
 
-            if ([3, 4].includes(parseInt(acceptance_type))) {
+            if ([3, 4, 5, 6].includes(parseInt(acceptance_type))) {
                 viewAcceptanceInvited(abstract_id);
             }else if([2].includes(parseInt(acceptance_type))) {
                 viewEposterAcceptance(abstract_id);
@@ -276,7 +286,7 @@
                         // '<td>' + (val.room && val.room.name ? val.room.name : '') + '</td>' +
                         '<td>' + (val.schedule ? new Date(val.schedule.session_date).toISOString    ().split('T')[0] : '') + '</td>' +
                         '<td>' + ( presentationStartTime ? presentationStartTime +' - '+ presentationEndTime : '') + '</td>' +
-                        '<td> January 6, 2026 </td>' +
+                        '<td> January 8, 2027 </td>' +
                         '<td>'+(val.author_acceptance_data ? parseInt(val.author_acceptance_data.acceptance_confirmation) == 1 ?
                             "<span class='badge bg-success text-white'>Able to participate</span>"
                             : "<span class='badge bg-warning text-dark'> Unable to Participate </span>"
@@ -292,8 +302,8 @@
 
     function getModeratorAcceptance(){
         $.get(baseUrlAcceptance+'moderator/schedules', function(response){
-            if(response.data) {
-                $('.moderatorDiv').show();
+            if(response.data && response.data.length > 0) {
+                $('.moderatorDiv').removeClass('d-none');
                 $('#moderatorTableBody').html();
                 $.each(response.data, function (i, val) {
                     console.log(val)
@@ -313,11 +323,13 @@
                         '<td> ' + val.session_title + ' </td>' +
                         '<td>'+(val.session_date ? new Date(val.session_date).toISOString    ().split('T')[0] : '')  +'</td>' +
                         '<td class="text-nowrap"> '+ sessionStart + '-' + sessionEnd +'</td>' +
-                        '<td> January 6, 2026 </td>' +
+                        '<td> January 8, 2027 </td>' +
                         '<td>' + acceptanceStatus + '</td>' +
                         '<td>' + openBtn + '</td>' +
                         '</tr>')
                 })
+            }else{
+                $('.moderatorDiv').addClass('d-none');
             }
         })
     }

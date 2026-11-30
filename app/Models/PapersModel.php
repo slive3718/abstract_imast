@@ -60,17 +60,27 @@ class PapersModel extends Model
             ->groupEnd();
 
     }
-    public function GetJoinedUser($submission_type)
+
+    public function getInActivePapers(){
+        return $this
+            ->groupStart()
+            ->where('active_status', 0)
+            ->orWhere('deleted_at', 1)
+            ->groupEnd();
+    }
+    public function GetJoinedUser($submission_type, $active_status = null)
     {
        try {
-           return $this->table('papers')
-               ->select('papers.*, u.name as user_name, u.surname as user_surname, u.email as user_email, u.middle_name as user_middle')
-                ->join(   $this->shared_db_name.'.users u', 'u.id = papers.user_id', 'left')
-                ->where('active_status', 1)
-                ->where('submission_type =', $submission_type)
-//               ->limit(100)
-                ->get();
-            // return $this->findAll();
+            $query = $this->table('papers');
+                $query->select('papers.*, u.name as user_name, u.surname as user_surname, u.email as user_email, u.middle_name as user_middle');
+                $query->join($this->shared_db_name.'.users u', 'u.id = papers.user_id', 'left');
+                if(!empty($active_status)){
+                    $query->where('active_status', 1);
+                }else{
+                    $query->where('active_status', 0);
+                }
+                $query->where('submission_type =', $submission_type);
+           return $query->get();
         } catch (\CodeIgniter\Database\Exceptions\DatabaseException $e) {
             // Log the error or display an error message
            return json_encode('Database error: ' . $e->getMessage());
@@ -112,4 +122,27 @@ class PapersModel extends Model
         return $builder->asArray()->findAll();
     }
 
+    public function getActivePaperTotalPerCategory(){
+        return $this->getActivePapers()
+            ->select('
+            ac.*, 
+            COUNT(*) as total,
+            SUM(CASE WHEN papers.is_finalized = 1 THEN 1 ELSE 0 END) as total_finalized,
+            COUNT(*) - SUM(CASE WHEN papers.is_finalized = 1 THEN 1 ELSE 0 END) as total_incomplete
+        ')
+            ->join($this->db->table . '.abstract_categories ac', 'papers.abstract_category = ac.id', 'left')
+            ->groupBy('ac.id')  // Group by category ID instead
+            ->asArray()
+            ->find();
+    }
+
+    function getFinalized()
+    {
+        return $this->where('is_finalized', 1);
+    }
+
+    function getFinalizedPaperIds(){
+        $papers = $this->getFinalized()->asArray()->findAll();
+        return array_column($papers, 'id');
+    }
 }

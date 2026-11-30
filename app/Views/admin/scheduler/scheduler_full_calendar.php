@@ -114,6 +114,52 @@
         padding: 16px;
     }
 
+    .calendar-wrapper {
+        position: relative;
+    }
+
+    .calendar-loading-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 2000;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: rgba(15, 23, 42, 0.28);
+    }
+
+    .calendar-loading-message {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 16px 22px;
+        border: 1px solid rgba(13, 110, 253, 0.15);
+        border-radius: 10px;
+        background: #fff;
+        color: #212529;
+        font-weight: 600;
+        box-shadow: 0 8px 28px rgba(15, 23, 42, 0.2);
+    }
+
+    .calendar-loading-overlay[hidden] {
+        display: none;
+    }
+
+    .calendar-loading-spinner {
+        display: block;
+        flex: 0 0 1.5rem;
+        width: 1.5rem;
+        height: 1.5rem;
+        border: 3px solid #cfe2ff;
+        border-top-color: #0d6efd;
+        border-radius: 50%;
+        animation: calendar-spin 0.75s linear infinite;
+    }
+
+    @keyframes calendar-spin {
+        to { transform: rotate(360deg); }
+    }
+
     #abstract_list.open{
         display: block;
     }
@@ -142,8 +188,14 @@
                             </div>
                         </div>
                     </div>
-                    <div  style="width: calc(100% - 80px)">
+                    <div class="calendar-wrapper" style="width: calc(100% - 80px)">
                         <div id='calendar'></div>
+                        <div id="calendar-loading" class="calendar-loading-overlay" role="status" aria-live="polite" hidden>
+                            <div class="calendar-loading-message">
+                                <span class="calendar-loading-spinner" aria-hidden="true"></span>
+                                <span>Updating schedule...</span>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -187,9 +239,10 @@
 <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
 
 <script>
-    let baseUrlAdmin = "<?=base_url('admin/')?>";
     let eventCalendar;
     let allowedDates = []; // Global for allowed dates
+    let scheduledEventsPromise = null;
+    let calendarLoadingOverlay;
 
     document.addEventListener('DOMContentLoaded', function() {
         renderCalendar();
@@ -198,6 +251,9 @@
     function renderCalendar() {
         getDateAllowed().then(function(allowed) {
             allowedDates = allowed; // Set global
+            const loadingOverlay = document.getElementById('calendar-loading');
+            calendarLoadingOverlay = loadingOverlay;
+
             var timeZoneSelectorEl = document.getElementById('time-zone-selector');
             var calendarEl = document.getElementById('calendar');
             eventCalendar = new FullCalendar.Calendar(calendarEl, {
@@ -255,10 +311,15 @@
                     getScheduledEvents()
                         .then(function(events) {
                             successCallback(events);
+                            hideCalendarLoading();
                         })
                         .catch(function(error) {
                             failureCallback(error);
+                            hideCalendarLoading();
                         });
+                },
+                loading: function(isLoading) {
+                    loadingOverlay.hidden = !isLoading;
                 },
                 datesSet: function(info) {
                     const currentDate = info.view.currentStart.toISOString().split('T')[0];
@@ -445,17 +506,14 @@
         try {
             let response = await updateCalendarEvent(id, start, end, title, room_id);
             if (response.status === 'success') {
-                Swal.fire({
-                    title: "Saved!",
-                    text: "Session saved successfully!",
-                    icon: "success"
-                });
+                refreshScheduledEvents();
             } else {
+                hideCalendarLoading();
                 toastr.error(response.message || "Failed to save session talks!");
                 info.revert();
             }
-            eventCalendar.refetchEvents();
         } catch (error) {
+            hideCalendarLoading();
             toastr.error("Failed to save session talks! Please try again.");
             info.revert();
         }
@@ -466,6 +524,7 @@
     }
 
     function updateCalendarEvent(id, start, end, title, room_id) {
+        showCalendarLoading();
         return $.post(`${baseUrlAdmin}scheduler/move`, {
             start: start,
             end: end,
@@ -475,9 +534,18 @@
         }).done(function(response) {
             return response;
         }).fail(function(jqXHR, textStatus, errorThrown) {
+            hideCalendarLoading();
             toastr.error("Failed to save session talks! Please try again.");
             throw new Error(textStatus);
         });
+    }
+
+    function showCalendarLoading() {
+        calendarLoadingOverlay.hidden = false;
+    }
+
+    function hideCalendarLoading() {
+        calendarLoadingOverlay.hidden = true;
     }
 
     $("#schedulerModal input[type='date']").flatpickr({
@@ -615,10 +683,11 @@
             };
 
             try {
-                const [rooms, sessionChairs, sessionTypes, sessionTracks] = await Promise.all([
+                const [rooms, sessionChairs, tableModerators, schedulerSessionTypeOptions, sessionTracks] = await Promise.all([
                     schedulerRooms(),
-                    sessionChair(),
-                    paperType(),
+                    sessionChair() ?? [],
+                    tableModerator() ?? [],
+                    schedulerSessionTypes(),
                     sessionTrack()
                 ]);
 
@@ -630,8 +699,12 @@
                     populateDropdown('.sessionChairSelect', sessionChairs, ' -- Select Moderator -- ');
                 }
 
-                if (sessionTypes.length) {
-                    populateDropdown('#floatingSessionType', sessionTypes, ' -- Select Session Type -- ');
+                if (tableModerators.length) {
+                    populateDropdown('.tableModeratorSelect', tableModerators, ' -- Select Moderator -- ');
+                }
+
+                if (schedulerSessionTypeOptions.length) {
+                    populateDropdown('#floatingSessionType', schedulerSessionTypeOptions, ' -- Select Session Tags -- ');
                 }
 
                 if (sessionTracks.length) {
@@ -666,9 +739,7 @@
             const start = `${day}T${timeFrom}`;
             const end = `${day}T${timeTo}`;
 
-            updateCalendarEvent(updateID, start, end, sessionTitle, roomId).then(function(){
-                eventCalendar.refetchEvents();
-            });
+            updateCalendarEvent(updateID, start, end, sessionTitle, roomId);
 
             $.ajax({
                 url: `${baseUrlAdmin}scheduler/create`,
@@ -681,11 +752,14 @@
                     if (response.status === 'success') {
                         toastr.success(response.message);
                         modal.modal('hide');
+                        refreshScheduledEvents();
                     } else {
+                        hideCalendarLoading();
                         toastr.error(response.message);
                     }
                 },
                 error: function (jqXHR) {
+                    hideCalendarLoading();
                     toastr.error(jqXHR.responseJSON?.message || 'An error occurred.');
                 }
             });
@@ -712,7 +786,7 @@
     function sessionChair() {
         return new Promise((resolve, reject) => {
             $.post(baseUrlAdmin + 'scheduler/getAllSessionChair', function(sessionChairs) {
-                console.log(sessionChairs)
+                // console.log(sessionChairs)
                 if (sessionChairs.length > 0) {
                     resolve(sessionChairs);
                 } else {
@@ -722,13 +796,26 @@
         });
     }
 
-    function paperType() {
+    function tableModerator() {
         return new Promise((resolve, reject) => {
-            $.post(baseUrlAdmin + 'scheduler/getAllPaperType', function(paperTypes) {
-                if (paperTypes.length > 0) {
-                    resolve(paperTypes);
+            $.post(baseUrlAdmin + 'scheduler/getAllTableModerators', function(tableModerators) {
+                console.log(tableModerators)
+                if (tableModerators.length > 0) {
+                    resolve(tableModerators);
                 } else {
-                    reject(new Error('No Paper or Abstract found.'));
+                    reject(new Error('No Table Moderators found.'));
+                }
+            }).fail(reject);
+        });
+    }
+
+    function schedulerSessionTypes() {
+        return new Promise((resolve, reject) => {
+            $.post(baseUrlAdmin + 'scheduler/getAllSchedulerSessions', function(schedulerSessions) {
+                if (schedulerSessions.length > 0) {
+                    resolve(schedulerSessions);
+                } else {
+                    reject(new Error('No Scheduler Sessions found.'));
                 }
             }).fail(reject);
         });
@@ -768,7 +855,25 @@
         });
     }
 
+    function refreshScheduledEvents() {
+        scheduledEventsPromise = null;
+        showCalendarLoading();
+        eventCalendar.refetchEvents();
+    }
+
     function getScheduledEvents() {
+        if (!scheduledEventsPromise) {
+            scheduledEventsPromise = fetchScheduledEvents().catch(function(error) {
+                scheduledEventsPromise = null;
+                throw error;
+            });
+        }
+
+        return scheduledEventsPromise;
+    }
+
+    function fetchScheduledEvents() {
+        showCalendarLoading();
         return new Promise((resolve, reject) => {
             $.get(baseUrlAdmin + 'scheduler/get', function(response) {
                 const events = [];
@@ -779,12 +884,14 @@
                 }
 
                 $.each(response, function(index, res) {
+                    // console.log(res);
                     if (res.presentation_date !== null) {
                         let talkTimeSummary = '';
-                        let sessionChairs = '';
+                        let sessionChairs = 'Session Moderator(s): <br>';
+                        let tableModerators = 'Table Moderator(s): <br>';
 
                         $.each(res.session_chair, function(i, chairs) {
-                            sessionChairs += `Moderator ${i+1}: ${chairs.name + ' ' + chairs.surname}`;
+                            sessionChairs += `${i+1}: ${chairs.name + ' ' + chairs.surname}`;
                             if (chairs.acceptance) {
                                 sessionChairs += `<span class="text-primary acceptanceStatus" style="display: none">
                                     ${getIcon(chairs.acceptance.acceptance_confirmation)} Acceptance Confirmation
@@ -793,7 +900,24 @@
                             sessionChairs += `<br>`;
                         });
 
+
+                        $.each(res.table_moderators, function(i, tableModerator) {
+                            tableModerators += ` ${i+1}: ${tableModerator.name + ' ' + tableModerator.surname}`;
+                            if (tableModerator.acceptance) {
+                                tableModerators += `<span class="text-primary acceptanceStatus" style="display: none">
+                                    ${getIcon(tableModerator.acceptance.acceptance_confirmation)} Acceptance Confirmation
+                                    ${getIcon(tableModerator.acceptance.is_finalized)} Finalized </span>`;
+                            }
+                            tableModerators += `<br>`;
+                        });
+
+
                         $.each(res.talks, function(i, talk) {
+                            if (talk.item_type === 'heading') {
+                                talkTimeSummary += `<div class="mt-2 fw-bold border-bottom pb-1">${(talk.item_title || '')}</div>`;
+                                return;
+                            }
+
                             const startTime = new Date(`${talk.time_start}`).toLocaleTimeString([], {
                                 hour: '2-digit',
                                 minute: '2-digit',
@@ -808,8 +932,7 @@
                             let talkCustomId = '';
                             let talkPresenters = [];
 
-                            if (talk.abstract) {
-                                console.log(talk)
+                            if (talk.abstract && talk.abstract.custom_id) {
                                 if (talk.abstract.submission_type == 'panel') {
                                     talkPresenters = talk.panelist.name + ' ' + talk.panelist.surname;
                                     talkCustomId = 'Panelist: ' + talk.panelist.custom_id;
@@ -844,7 +967,7 @@
 
                         events.push({
                             id: res.id,
-                            title: `<strong>${res.session_title}</strong><br>${getTimeOfDate(res.session_start_time)} - ${getTimeOfDate(res.session_end_time)} <br> ${sessionChairs} <br>${talkTimeSummary}`,
+                            title: `<strong>${res.session_title}</strong><br>${getTimeOfDate(res.session_start_time)} - ${getTimeOfDate(res.session_end_time)} <br> ${sessionChairs}  <br> ${tableModerators} <br> ${talkTimeSummary}`,
                             description: res.description,
                             start: startDate.toISOString(),
                             end: endDate.toISOString(),
@@ -895,14 +1018,21 @@
             schedulerModal.find('#updateID').val(info.id);
             $.get(baseUrlAdmin + `scheduler/get_one_json/${info.id}`, function(data) {
                 let sessionChairs = [];
+                let tableModerators = [];
                 if (data.scheduled_event.session_chair_ids) {
                     sessionChairs = JSON.parse(data.scheduled_event.session_chair_ids);
                 }
 
+                if (data.scheduled_event.table_moderator_ids) {
+                    tableModerators = JSON.parse(data.scheduled_event.table_moderator_ids);
+                }
+
+                console.log(tableModerators)
+
                 $('#floatingDay').val(data.scheduled_event.session_day ?? '');
                 $('#floatingSessionTitle').val(data.scheduled_event.session_title ?? '');
                 $('#floatingSessionDescription').val(data.scheduled_event.description ?? '');
-                $('#floatingSessionType').val(data.scheduled_event.paper_type ?? '');
+                $('#floatingSessionType').val(data.scheduled_event.content_tag ?? '');
                 $('#floatingDurationTalk').val(data.scheduled_event.talk_duration ?? '');
                 $('#floatingDurationBreak').val(data.scheduled_event.break_duration ?? '');
                 $('#floatingSessionNumber').val(data.scheduled_event.session_number ?? '');
@@ -918,6 +1048,15 @@
                     }
                 });
 
+                // Prefill table moderators using explicit IDs, mirroring session chair handling.
+                tableModerators.filter(Boolean).forEach((moderator, index) => {
+                    const elementId = `#floatingTableModerator${index + 1}`;
+                    const $element = $(elementId);
+
+                    if ($element.length) {
+                        $element.val(moderator ?? '').change();
+                    }
+                });
             });
         });
         schedulerModal.find('.modal-title').html(`Manage Session #: ${info.id}`);
@@ -950,6 +1089,8 @@
             let durationInMinutes = talkDuration;
             let removedAddedTalksIds = [];
 
+            const getTalkKey = (abstractId, paperSubId = null) => `${abstractId ?? 'custom'}_${paperSubId ?? 'custom'}`;
+
             // Add Abstract Button Click Handler
             schedulerModal.find('#addAbstractBtn').off('click').on('click', async function(e) {
                 e.preventDefault();
@@ -962,87 +1103,81 @@
                         abstract_ids.push($(this).data('abstract-id'));
                     });
 
-                    await new Promise((resolve, reject) => {
-                        getAbstract(abstract_ids, function (data) {
-                            try {
-                                if (abstract_ids.length > 0) {
+                    if (abstract_ids.length > 0) {
+                        await new Promise((resolve, reject) => {
+                            getAbstract(abstract_ids, function (data) {
+                                try {
                                     $.each(abstract_ids, function (i, abstract_id) {
                                         const index = removedAddedTalksIds.indexOf(abstract_id);
                                         if (index !== -1) {
                                             removedAddedTalksIds.splice(index, 1);
                                         }
                                     });
-                                }
 
-                                if (!data) {
-                                    resolve();
-                                    return;
-                                }
-
-                                let startTime = new Date(info.startStr);
-                                let startDate = new Date(info.startStr);
-                                startDate = startDate.getDate();
-
-                                const processAbstracts = async () => {
-                                    for (let i = 0; i < data.length; i++) {
-                                        const res = data[i];
-                                        let presenters = getPresenters(res.authors);
-                                        let endTime = addDuration(startTime, durationInMinutes);
-
-                                        if (new Date(info.endStr) <= endTime) {
-                                            toastr.error("Time already exceeded!");
-                                            break;
-                                        }
-
-                                        let formattedStartTime = getTimeOfDate(startTime);
-                                        let formattedEndTime = getTimeOfDate(endTime);
-
-                                        talkDetail = {
-                                            abstract_id: res.paper.id,
-                                            session_date: sessionDate,
-                                            custom_id: res.paper.custom_id,
-                                            duration: durationInMinutes,
-                                            start_time: formattedStartTime,
-                                            end_time: formattedEndTime,
-                                            presenters: presenters,
-                                            break_duration: breakDuration
-                                        };
-
-                                        if (!talk_details.some(detail => detail.abstract_id === res.paper.id)) {
-                                            talk_details.push(talkDetail);
-                                        }
-
-                                        if (res.paper.submission_type == 'panel') {
-                                            await createPanelTalkRows(res.paper, talkDetail, presenters, formattedStartTime, formattedEndTime, sessionStart24);
-                                            updateTalkDuration(getTimeOfDate(new Date(info.startStr)));
-                                        } else {
-                                            tableAddedAbstract.find('tbody').append(createTalkRow(res.paper, talkDetail, presenters, formattedStartTime, formattedEndTime, sessionStart24));
-                                            updateTalkDuration(getTimeOfDate(new Date(info.startStr)));
-                                        }
-
-                                        tableAddedAbstractArray.push({
-                                            'id': res.paper.id,
-                                            'paper': res.paper,
-                                            'talks': talkDetail,
-                                            'presenters': presenters,
-                                            'formattedStartTime': formattedStartTime,
-                                            'formattedEndTime': formattedEndTime
-                                        });
-
-                                        tableAbstract.find(`[data-abstract-id="${res.paper.id}"]`).closest('tr').hide().find('input[type="checkbox"]').prop('checked', false);
-
-                                        removedAbstractIds.shift(res.paper.id);
-                                        startTime = addDuration(endTime, breakDuration);
+                                    if (!data) {
+                                        resolve();
+                                        return;
                                     }
-                                };
 
-                                processAbstracts().then(resolve).catch(reject);
+                                    let startTime = new Date(info.startStr);
 
-                            } catch (error) {
-                                reject(error);
-                            }
+                                    const processAbstracts = async () => {
+                                        for (let i = 0; i < data.length; i++) {
+                                            const res = data[i];
+                                            let presenters = getPresenters(res.authors);
+                                            let endTime = addDuration(startTime, durationInMinutes);
+
+                                            let formattedStartTime = getTimeOfDate(startTime);
+                                            let formattedEndTime = getTimeOfDate(endTime);
+
+                                            talkDetail = {
+                                                abstract_id: res.paper.id,
+                                                session_date: sessionDate,
+                                                custom_id: res.paper.custom_id,
+                                                duration: durationInMinutes,
+                                                start_time: formattedStartTime,
+                                                end_time: formattedEndTime,
+                                                presenters: presenters,
+                                                break_duration: breakDuration,
+                                                paper_sub_id: null
+                                            };
+
+                                            const talkKeyValue = getTalkKey(res.paper.id, talkDetail.paper_sub_id);
+                                            if (!talk_details.some(detail => getTalkKey(detail.abstract_id, detail.paper_sub_id) === talkKeyValue)) {
+                                                talk_details.push(talkDetail);
+                                            }
+
+                                            if (res.paper.submission_type == 'panel') {
+                                                await createPanelTalkRows(res.paper, talkDetail, presenters, formattedStartTime, formattedEndTime, sessionStart24);
+                                            } else {
+                                                tableAddedAbstract.find('tbody').append(createTalkRow(res.paper, talkDetail, presenters, formattedStartTime, formattedEndTime, sessionStart24));
+                                            }
+                                            updateTalkDuration(getTimeOfDate(new Date(info.startStr)));
+
+                                            tableAddedAbstractArray.push({
+                                                'id': res.paper.id,
+                                                'paper': res.paper,
+                                                'talks': talkDetail,
+                                                'presenters': presenters,
+                                                'formattedStartTime': formattedStartTime,
+                                                'formattedEndTime': formattedEndTime
+                                            });
+
+                                            tableAbstract.find(`[data-abstract-id="${res.paper.id}"]`).closest('tr').hide().find('input[type="checkbox"]').prop('checked', false);
+
+                                            removedAbstractIds.shift(res.paper.id);
+                                            startTime = addDuration(endTime, breakDuration);
+                                        }
+                                    };
+
+                                    processAbstracts().then(resolve).catch(reject);
+
+                                } catch (error) {
+                                    reject(error);
+                                }
+                            });
                         });
-                    });
+                    }
 
                     // Duration Change Handler
                     tableAddedAbstract.off('change input', '.talk-duration').on('change input', '.talk-duration', function () {
@@ -1053,35 +1188,63 @@
                     tableAddedAbstract.off('click', '.remove').on('click', '.remove', function (e) {
                         e.preventDefault();
                         let abstractAddedId = $(this).data('abstract-id');
+                        const row = $(this).closest('tr');
+                        const isCustomEvent = row.hasClass('customAddedEvent');
+                        const isSectionHeading = row.data('item-type') === 'heading';
 
-                        tableAddedAbstractArray = tableAddedAbstractArray.filter(item => item['abstract_id'] !== abstractAddedId);
+                        tableAddedAbstractArray = tableAddedAbstractArray.filter(item => item['id'] !== abstractAddedId);
 
                         if (!removedAbstractIds.includes(abstractAddedId)) {
                             removedAbstractIds.push(abstractAddedId);
                         }
 
                         tableAbstract.find(`[data-abstract-id="${abstractAddedId}"]`).closest('tr').show();
-                        tableAddedAbstract.find(`tr[id="${abstractAddedId}"]`).remove();
-                        $(this).closest('tr').remove();
+                        row.remove();
 
-                        tableAddedAbstract.find('.talk-duration').change();
-                        removedAddedTalksIds.push(abstractAddedId);
+                        if (!isCustomEvent && !isSectionHeading) {
+                            removedAddedTalksIds.push(abstractAddedId);
+                        }
 
                         updateTalkDuration(getTimeOfDate(new Date(info.startStr)));
                     });
 
                     // Save Session Talks
                     schedulerModal.find('#save-session-talks').off('click').on('click', function () {
+                        // Normalize displayed start/end times from current durations before reading rows.
+                        updateTalkDurations(sessionStart24);
+
                         let talksTable = $('#tableAddedAbstract');
                         let added_talk_details = [];
+                        let seenTalkKeys = new Set();
+                        let hasEmptySectionHeading = false;
                         talksTable.find('tr').each(function () {
                             let abstract_id = $(this).attr('id');
                             if (abstract_id) {
+                                if ($(this).data('item-type') === 'heading') {
+                                    const itemTitle = $(this).find('.section-heading-title').val().trim();
+                                    if (!itemTitle) {
+                                        hasEmptySectionHeading = true;
+                                        return false;
+                                    }
+                                    added_talk_details.push({
+                                        'item_type': 'heading',
+                                        'item_title': itemTitle,
+                                        'talk_id': $(this).data('talk-id') || null,
+                                    });
+                                    return;
+                                }
+
+                                let paper_sub_id = $(this).data('paper-sub-id');
+                                let talkKey = getTalkKey(abstract_id, paper_sub_id);
+                                if (seenTalkKeys.has(talkKey)) {
+                                    return;
+                                }
+                                seenTalkKeys.add(talkKey);
+
                                 let start_time = $(this).find('.start-time').text() ?? '';
                                 let end_time = $(this).find('.end-time').text() ?? '';
                                 let talk_duration = $(this).find('.talk-duration').val() ?? '';
                                 let custom_desc = $(this).find('#talk_custom_desc').val() ?? '';
-                                let paper_sub_id = $(this).data('paper-sub-id');
                                 added_talk_details.push({
                                     'duration': talk_duration,
                                     'start_time': start_time,
@@ -1091,9 +1254,16 @@
                                     'scheduler_event_id': info.id,
                                     'custom_desc': custom_desc,
                                     'paper_sub_id': paper_sub_id,
+                                    'talk_id': $(this).data('talk-id') || null,
+                                    'item_type': 'talk',
                                 });
                             }
                         });
+
+                        if (hasEmptySectionHeading) {
+                            toastr.error('Enter a Subtitle before saving.');
+                            return false;
+                        }
 
                         if (getTotalDuration(tableAddedAbstract, breakDuration ?? 0) > sessionDuration) {
                             Swal.fire({
@@ -1128,24 +1298,52 @@
             });
 
             schedulerModal.find('#addCustomEventBtn').off('click').on('click', function(e) {
+                e.preventDefault();
                 let tableAddedAbstract = $("#tableAddedAbstract");
-                let customEventCount = tableAddedAbstract.find('.customAddedEvent').length;
-                customEventCount++;
+                let customEventId = 1;
+                while (tableAddedAbstract.find('tbody tr').filter(function() {
+                    return this.id === `custom_${customEventId}`;
+                }).length > 0) {
+                    customEventId++;
+                }
 
                 tableAddedAbstract.find('tbody').append(
-                    `<tr id="custom_${customEventCount}" class="customAddedEvent">
+                    `<tr id="custom_${customEventId}" class="customAddedEvent" data-item-type="talk">
                         <td><span class="start-time"></span> - <span class="end-time"></span></td>
                         <td><input type="number" class="talk-duration" style="width:50px" value="${talkDuration}"></td>
                         <td class="text-nowrap "></td>
                         <td><input type="text" name="talk_custom_desc" id="talk_custom_desc"></td>
                         <td class="text-nowrap">
-                            <a class="btn btn-sm moveUp" onclick="moveUp(this)" data-abstract-id="custom_${customEventCount}"  data-initial-time="${sessionStart24}"><i class="fas fa-arrow-up"></i></a>
-                            <a class="btn btn-sm moveDown" onclick="moveDown(this)" data-abstract-id="custom_${customEventCount}"  data-initial-time="${sessionStart24}"><i class="fas fa-arrow-down"></i></a>
-                            <a class="btn btn-sm remove" data-abstract-id="custom_${customEventCount}"><i class="fas fa-trash"></i></a>
+                            <a class="btn btn-sm moveUp" onclick="moveUp(this)" data-abstract-id="custom_${customEventId}"  data-initial-time="${sessionStart24}"><i class="fas fa-arrow-up"></i></a>
+                            <a class="btn btn-sm moveDown" onclick="moveDown(this)" data-abstract-id="custom_${customEventId}"  data-initial-time="${sessionStart24}"><i class="fas fa-arrow-down"></i></a>
+                            <a class="btn btn-sm remove" data-abstract-id="custom_${customEventId}"><i class="fas fa-trash"></i></a>
                         </td>
                     </tr>`
                 );
                 updateTalkDuration(getTimeOfDate(new Date(info.startStr)));
+            });
+
+            schedulerModal.find('#addSectionHeadingBtn').off('click').on('click', function(e) {
+                e.preventDefault();
+                let tableAddedAbstract = $("#tableAddedAbstract");
+                let headingId = 1;
+                while (tableAddedAbstract.find('tbody tr').filter(function() {
+                    return this.id === `section_heading_${headingId}`;
+                }).length > 0) {
+                    headingId++;
+                }
+
+                tableAddedAbstract.find('tbody').append(
+                    `<tr id="section_heading_${headingId}" class="section-heading-row" data-item-type="heading">
+
+                        <td colspan="4"><input type="text" class="section-heading-title form-control" maxlength="555" aria-label="Section heading title" placeholder="Enter Subtitle"></td>
+                        <td class="text-nowrap">
+                            <a class="btn btn-sm moveUp" onclick="moveUp(this)" data-initial-time="${sessionStart24}"><i class="fas fa-arrow-up"></i></a>
+                            <a class="btn btn-sm moveDown" onclick="moveDown(this)" data-initial-time="${sessionStart24}"><i class="fas fa-arrow-down"></i></a>
+                            <a class="btn btn-sm remove" data-abstract-id="section_heading_${headingId}"><i class="fas fa-trash"></i></a>
+                        </td>
+                    </tr>`
+                );
             });
 
             getTalks(talk_details, talkDetail, info, sessionStart24, sessionDate);
@@ -1157,49 +1355,27 @@
                     return;
                 }
 
+                showCalendarLoading();
                 $.post(`${baseUrlAdmin}talks/create`, {
                     talk_details: added_talk_details,
                     removed_talks: removedAddedTalksIds,
                     scheduler_event_id: info.id
                 }, function(response) {
                     if (response.status === 'success') {
-                        Swal.fire({
-                            title: "Saved!",
-                            text: "Session saved successfully!",
-                            icon: "success"
-                        });
-                        eventCalendar.refetchEvents();
+                        refreshScheduledEvents();
                     } else {
+                        hideCalendarLoading();
                         toastr.error(response.message || "Failed to save session talks!");
                     }
                 }).fail(function(jqXHR, textStatus, errorThrown) {
+                    hideCalendarLoading();
                     console.error(`Error: ${textStatus}, Details: ${errorThrown}`);
                     toastr.error("Failed to save session talks! Please try again.");
                 });
             }
 
             function updateTalkDuration(startTime) {
-                let tableAddedAbstract = $("#tableAddedAbstract");
-                let rows = tableAddedAbstract.find(`tbody tr`);
-                let breakDurationVal = schedulerModal.find('.session-break-duration').data('value');
-                let currentStartTime24 = sessionStart24;
-                let duration = 0;
-                let endTime24 = 0;
-
-                rows.each(function (index) {
-                    let row = $(this);
-                    let durationInput = row.find('.talk-duration');
-                    let endTimeElement = row.find('.end-time');
-
-                    duration = parseFloat(durationInput.val());
-                    endTime24 = addMinutesToTime(currentStartTime24, duration);
-
-                    row.find('.start-time').text(getTimeOfDateFrom24hr(currentStartTime24));
-                    row.find('.end-time').text(getTimeOfDateFrom24hr(endTime24));
-                    endTimeElement.text(getTimeOfDateFrom24hr(endTime24));
-
-                    currentStartTime24 = addMinutesToTime(endTime24, breakDurationVal);
-                });
+                updateTalkDurations(sessionStart24);
             }
         });
 
@@ -1226,10 +1402,10 @@
         }
 
         function createTalkRow(paper, talkDetail, presenters, startTime, endTime, sessionStart24) {
-            let row = $(`<tr id="${paper.id}">`);
+            let row = $(`<tr id="${paper.id}" data-item-type="talk">`);
             row.append(`<td><span class="start-time"></span> - <span class="end-time"></span></td>`);
             row.append(`<td><input type="number" class="talk-duration" style="width:50px" data-abstract-id="${paper.id}" value="${talkDetail.duration}"></td>`);
-            row.append(`<td class="text-nowrap ">${presenters}</td>`);
+            row.append(`<td class="text-nowrap">${presenters}</td>`);
             row.append(`<td>Abstract ID: (<span class="fw-bold">${paper.custom_id})</span><br> ${stripTags(paper.title)}</td>`);
             row.append(`
                 <td class="text-nowrap">
@@ -1247,7 +1423,7 @@
                 getPanelsAbstract([paper.id]).then(function(panels) {
                     if (panels) {
                         $.each(panels.data[0].panelist_abstract, function(i, panel) {
-                            let row = $(`<tr id="${panel.paper_id}" data-paper-sub-id="${panel.individual_panel_id}">`);
+                            let row = $(`<tr id="${panel.paper_id}" data-item-type="talk" data-paper-sub-id="${panel.individual_panel_id}">`);
                             row.append(`<td><span class="start-time"></span> - <span class="end-time"></span></td>`);
                             row.append(`<td><input type="number" class="talk-duration" style="width:50px" data-abstract-id="${paper.id}" value="${talkDetail.duration}"></td>`);
                             row.append(`<td class="text-nowrap">${panel.name + ' '+ panel.surname}</td>`);
@@ -1302,7 +1478,7 @@
             type: 'GET',
             dataType: 'json',
             success: function(data) {
-                console.log(data)
+                // console.log(data)
                 if (data.data && data.data.length > 0) {
                     Swal.fire({
                         title: "Cannot delete!",
@@ -1331,6 +1507,7 @@
             confirmButtonText: "Yes, delete it!"
         }).then((result) => {
             if (result.isConfirmed) {
+                showCalendarLoading();
                 $.post(baseUrlAdmin + `scheduler/delete/${info.id}`, function(data) {
                     if (data && data.status === 'success') {
                         Swal.fire({
@@ -1338,8 +1515,13 @@
                             text: "Your file has been deleted.",
                             icon: "success"
                         });
+                        refreshScheduledEvents();
+                    } else {
+                        hideCalendarLoading();
                     }
-                    eventCalendar.refetchEvents();
+                }).fail(function() {
+                    hideCalendarLoading();
+                    toastr.error("Failed to delete session. Please try again.");
                 });
             }
         });
@@ -1365,6 +1547,20 @@
             if (response.status == 'success') {
                 $.each(response.data, function (i, data) {
                     if (data.scheduler_event_id && data.scheduler_event_id == info.id) {
+                        if (data.item_type === 'heading') {
+                            $("#tableAddedAbstract").find('tbody').append(
+                                `<tr id="section_heading_${data.id}" class="section-heading-row" data-item-type="heading" data-talk-id="${data.id}">
+                                    <td colspan="4"><input type="text" class="section-heading-title form-control" maxlength="555" aria-label="Section heading title" value="${(data.item_title || '')}"></td>
+                                    <td class="text-nowrap">
+                                        <a class="btn btn-sm moveUp" onclick="moveUp(this)" data-initial-time="${sessionStart24}"><i class="fas fa-arrow-up"></i></a>
+                                        <a class="btn btn-sm moveDown" onclick="moveDown(this)" data-initial-time="${sessionStart24}"><i class="fas fa-arrow-down"></i></a>
+                                        <a class="btn btn-sm remove" data-abstract-id="section_heading_${data.id}"><i class="fas fa-trash"></i></a>
+                                    </td>
+                                </tr>`
+                            );
+                            return;
+                        }
+
                         let presentersList = '';
                         let display_id = '';
                         let customAbstractTitle = '';
@@ -1387,6 +1583,8 @@
 
                         const startTime = getTimeOfDate(data.time_start);
                         const endTime = getTimeOfDate(data.time_end);
+                        const isCustomEvent = !data.abstract_custom_id && !data.paper_sub_id;
+                        const rowId = isCustomEvent ? `custom_${data.id}` : data.abstract_id;
 
                         if (data.schedule && data.schedule.length > 0) {
                             $.each(data.schedule, function (j, res) {
@@ -1403,7 +1601,7 @@
                         }
 
                         $("#tableAddedAbstract").find('tbody').append(
-                            `<tr id="${data.abstract_id}" data-paper-sub-id="${data.paper_sub_id}">
+                            `<tr id="${rowId}" class="${isCustomEvent ? 'customAddedEvent' : ''}" data-item-type="talk" data-talk-id="${data.id}" data-paper-sub-id="${data.paper_sub_id || ''}">
                                 <td><span class="start-time">${startTime}</span> - <span class="end-time">${endTime}</span></td>
                                 <td><input type="number" class="talk-duration" style="width:50px" data-abstract-id="${data.abstract_id}" value="${data.duration}"></td>
                                 <td class="text-nowrap">${presentersList || ''}</td>
@@ -1416,14 +1614,16 @@
                                     `}
                                 </td>
                                 <td class="text-nowrap">
-                                    <a class="btn btn-sm moveUp" onclick="moveUp(this)" data-abstract-id="${data.abstract_id}" data-initial-time="${sessionStart24}"><i class="fas fa-arrow-up"></i></a>
-                                    <a class="btn btn-sm moveDown" onclick="moveDown(this)" data-abstract-id="${data.abstract_id}" data-initial-time="${sessionStart24}"><i class="fas fa-arrow-down"></i></a>
-                                    <a class="btn btn-sm remove" data-abstract-id="${data.abstract_id}"><i class="fas fa-trash"></i></a>
+                                    <a class="btn btn-sm moveUp" onclick="moveUp(this)" data-abstract-id="${rowId}" data-initial-time="${sessionStart24}"><i class="fas fa-arrow-up"></i></a>
+                                    <a class="btn btn-sm moveDown" onclick="moveDown(this)" data-abstract-id="${rowId}" data-initial-time="${sessionStart24}"><i class="fas fa-arrow-down"></i></a>
+                                    <a class="btn btn-sm remove" data-abstract-id="${rowId}"><i class="fas fa-trash"></i></a>
                                 </td>
                             </tr>`
                         );
                     }
                 });
+                // Rebuild timeline from duration inputs to avoid stale DB start/end values.
+                updateTalkDurations(sessionStart24);
                 $('#addAbstractBtn').trigger('click');
             }
         }).fail(function () {
@@ -1494,23 +1694,8 @@
 
         const initialTime = element.dataset.initialTime;
         if (nextRow.length) {
-            // Store original times
-            let startA = row.find('.start-time').text();
-            let endA = row.find('.end-time').text();
-            let startB = nextRow.find('.start-time').text();
-            let endB = nextRow.find('.end-time').text();
-
-            // Swap DOM positions
             row.insertAfter(nextRow);
-
-            // Now swap times to switch with positions
-            // After swap, nextRow is now before row, so upper (nextRow) gets original A times, lower (row) gets original B
-            nextRow.find('.start-time').text(startA);
-            nextRow.find('.end-time').text(endA);
-            row.find('.start-time').text(startB);
-            row.find('.end-time').text(endB);
-
-            // No need for full recalc since adjacent swap and times switched
+            updateTalkDurations(initialTime);
         } else {
             toastr.info('This is already the last row.');
         }
@@ -1522,23 +1707,8 @@
 
         const initialTime = element.dataset.initialTime;
         if (prevRow.length) {
-            // Store original times
-            let startA = row.find('.start-time').text();
-            let endA = row.find('.end-time').text();
-            let startB = prevRow.find('.start-time').text();
-            let endB = prevRow.find('.end-time').text();
-
-            // Swap DOM positions
             row.insertBefore(prevRow);
-
-            // Now swap times to switch with positions
-            // After swap, row is now before prevRow, so upper (row) gets original B times, lower (prevRow) gets original A
-            row.find('.start-time').text(startB);
-            row.find('.end-time').text(endB);
-            prevRow.find('.start-time').text(startA);
-            prevRow.find('.end-time').text(endA);
-
-            // No need for full recalc since adjacent swap and times switched
+            updateTalkDurations(initialTime);
         } else {
             toastr.info('This is already the first row.');
         }
@@ -1551,6 +1721,11 @@
         const breakDuration = parseFloat($('.session-break-duration').data('value')) || 0;
         rows.each(function (index) {
             const row = $(this);
+            if (row.data('item-type') === 'heading') {
+                row.find('.start-time, .end-time').empty();
+                return;
+            }
+
             const duration = parseFloat(row.find('.talk-duration').val()) || 0;
             let endTime = addMinutesToTime(currentTime, duration);
             row.find('.start-time').text(getTimeOfDateFrom24hr(currentTime));

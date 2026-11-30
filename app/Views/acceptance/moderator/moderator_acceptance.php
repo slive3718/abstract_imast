@@ -10,13 +10,19 @@
         </div>
         <div class="card-body">
             <p class="fw-bold">Congratulations!</p>
-            <p>It is the distinct pleasure of the Scoliosis Research Society to invite you to moderate at the 33rd International Meeting on Advanced Spine Techniques (IMAST), scheduled for April 15-17, 2026 in Toronto, ON, Canada</p>
+            <p>
+                It is the distinct pleasure of the Scoliosis Research Society to invite you to moderate at the
+                34th International Meeting on Advanced Spine Techniques (IMAST), scheduled for April 7-9, 2027 in Copenhagen, Denmark.
+            </p>
             <p>
                 You have been invited to participate in the following session:
             </p>
             <ul>
                 <li><span class="fw-bolder">Session Date: </span> <?=!empty($abstract_schedule['event']) ? date('F d, Y', strtotime($abstract_schedule['event']['session_date'])) : ''?></li>
                 <li><span class="fw-bolder">Session Title: </span>  <?=!empty($abstract_schedule['event']) ? ($abstract_schedule['event']['session_title']) : ''?></li>
+                <?php if(!empty($abstract_schedule['subtitle']['item_type']) && $abstract_schedule['subtitle']['item_type'] === 'heading') : ?>
+                    <li><span class="fw-bolder">Session Subtitle: </span> <?= esc($abstract_schedule['subtitle']['item_title']) ?></li>
+                <?php endif; ?>
                 <li><span class="fw-bolder">Session Time:  </span> <?=!empty($abstract_schedule) ? date('H:i', strtotime($abstract_schedule['event']['session_start_time'])) .' - '.date('H:i', strtotime($abstract_schedule['event']['session_end_time'])) : ''?></li>
                 <li><span class="fw-bolder">Moderator(s): </span>  <?= !empty($abstract_schedule['moderators'])
                         ? implode(', ', array_map(fn($moderator) => $moderator['name'].' '.$moderator['surname'], $abstract_schedule['moderators']))
@@ -27,13 +33,13 @@
                 <div class="form-check">
                     <input class="form-check-input" type="radio" name="participation" id="accept" value="1" <?= !empty($acceptanceDetails) && $acceptanceDetails['acceptance_confirmation'] == 1 ? 'checked' : ''?>>
                     <label class="form-check-label" for="accept">
-                        Yes, I confirm my participation, for this assignment, at the 33rd IMAST.
+                        Yes, I confirm my participation, for this assignment, at the 34th IMAST.
                     </label>
                 </div>
                 <div class="form-check mt-2">
                     <input class="form-check-input" type="radio" name="participation" id="decline" value="2" <?= !empty($acceptanceDetails) && $acceptanceDetails['acceptance_confirmation'] == 2 ? 'checked' : ''?>>
                     <label class="form-check-label" for="decline">
-                        No, I am declining this invitation for the 33rd IMAST.
+                        No, I am declining this invitation for the 34th IMAST.
                     </label>
                 </div>
                 <button type="submit" class="btn btn-primary mt-4" >Save and Continue</button>

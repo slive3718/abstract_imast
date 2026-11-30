@@ -65,7 +65,7 @@
                         <tr>
                             <td class="fw-bold bg-light">Organizations and Affiliations:</td>
                             <td>
-                                <?php if (!empty($selectedOrganizations)): ?>
+                                <?php if ((strtolower($author['financial_relationship']) === 'yes') && !empty($selectedOrganizations)): ?>
                                     <?php
                                     // Create a map of organization IDs for faster lookup
                                     $organizationMap = array_column($organizations, null, 'organization_id');
@@ -84,16 +84,25 @@
                                             <?= $organizationName == 'Other' ? ($customOrganization ? " ({$customOrganization})" : '') : '' ?>
                                         </p>
 
-                                        <?php if (!empty($org['affiliations'])): ?>
-                                            <ul class="list-unstyled ms-3">
-                                                <?php foreach ($org['affiliations'] as $affiliationId): ?>
-                                                    <?php
-                                                    $affiliationName = $affiliationMap[$affiliationId]['name'] ?? 'N/A';
-                                                    ?>
-                                                    <li>- <?= htmlspecialchars($affiliationName) ?></li>
-                                                <?php endforeach; ?>
-                                            </ul>
-                                        <?php endif; ?>
+                                            <?php if (!empty($org['affiliations'])): ?>
+                                                <ul class="list-unstyled ms-3">
+                                                    <?php foreach ($org['affiliations'] as $affiliationId): ?>
+                                                        <?php
+                                                        $affiliationName = $affiliationMap[$affiliationId]['name'] ?? 'N/A';
+                                                        $otherAffiliationName = '';
+                                                        if ($affiliationId == 8) {
+                                                            $otherAffiliationName = $org['other_affiliation'] ?? 'N/A';
+                                                        }
+                                                        ?>
+                                                        <li>
+                                                            - <?= htmlspecialchars($affiliationName) ?>
+                                                            <?php if (!empty($otherAffiliationName)): ?>
+                                                                <?= ' - '. htmlspecialchars($otherAffiliationName) ?>
+                                                            <?php endif; ?>
+                                                        </li>
+                                                    <?php endforeach; ?>
+                                                </ul>
+                                            <?php endif; ?>
 
                                     <?php if (($org['relationship_ended']) !== null): ?>
                                         <p class="mb-1">
@@ -114,7 +123,7 @@
                         <tr>
                             <td class="fw-bold bg-light" style="width: 220px;">Financial Disclosure:</td>
                             <td>
-                                <?= ($author['financial_relationship'] === 'Yes')
+                                <?= (strtolower($author['financial_relationship']) === 'yes')
                                     ? 'I have held a financial relationship with an ineligible company within the past 24 months.'
                                     : 'I have NO financial relationship(s) with an ineligible company producing healthcare goods or services.'; ?>
                             </td>
@@ -126,7 +135,7 @@
                             <td class="fw-bold bg-light">Disclosure Support:</td>
                             <td>
                                 <input type="checkbox" <?= ($author['disclosure_support'] == 1) ? 'checked' : ''; ?> disabled />
-                                <label>Practice recommendations that are relevant to the ineligible companies with whom you have relationships/affiliations will be supported by the best available evidence or absent evidence will be consistent with generally accepted medical practice. </label>
+                                <label>Practice recommendations will be supported by the best available evidence. </label>
                             </td>
                             <td>
                                 <a href="<?=base_url().'author/financial_relationship_disclosure/#disclosure_support'?>" class="btn btn-primary btn-sm btn-edit">
@@ -139,7 +148,7 @@
                             <td class="fw-bold bg-light">Disclosure Discussed:</td>
                             <td>
                                 <input type="checkbox" <?= ($author['disclosure_discussed'] == 1) ? 'checked' : ''; ?> disabled />
-                                <label> All reasonable clinical alternatives will be discussed when making practice recommendations. </label>
+                                <label>All reasonable clinical alternatives will be discussed. </label>
                             </td>
                             <td>
                                 <a href="<?=base_url().'author/financial_relationship_disclosure/#disclosure_discussed'?>" class="btn btn-primary btn-sm btn-edit">

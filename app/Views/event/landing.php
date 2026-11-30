@@ -35,7 +35,7 @@
                 <p class="text-center fw-bolder">Abstract Submission: July 1, 2026 - October 1, 2026</p>
 
                 <!-- dynamic status block (using same logic, but you can adjust condition as needed) -->
-                <?php if(1 == 2) : ?>
+                <?php if(1 == 1) : ?>
                     <div class="row mt-4">
                         <div class="text-center ">
                             <label class="alert alert-danger text-center glass-content submissionBtn w-700" role="alert">
@@ -64,7 +64,7 @@
                     <li><strong>Abstract Submission Dates: </strong> July 1 - October 1, 2026, 11:59 PM EDT (US)</li>
                     <li><strong>Abstract Acceptance Notification via email: </strong> December 10, 2026*</li>
                     <li><strong>Abstract Presenter Acceptance Deadline:</strong> January 8, 2027*</li>
-                    <li><strong>Meeting Dates:</strong>  <span class="text-danger">April 7-9, 2027</span></li>
+                    <li><strong>Meeting Dates:</strong>  April 7-9, 2027</li>
                 </ul>
                 <p>*Dates are subject to change.</p>
 
@@ -90,10 +90,10 @@
                     <li>Emerging and Enabling Technologies (Navigation, Robotics, AR, Optical Nav., Haptic, Endoscopy)</li>
                     <li>Infection, Trauma, Tumor</li>
                     <li>Innovations in Education, Training & Simulation </li>
+                    <li>Innovation in Treatment of the Degenerative Spine**</li>
                     <li>Lumbar Diseases (including Spondylolisthesis)</li>
                     <li>Minimally Invasive Approaches (Lateral access surgery, Endoscopic, Outpatient Surgery)</li>
                     <li>Quality / Safety / Value / Complications</li>
-                    <li>Innovation in Treatment of the Degenerative Spine*</li>
                 </ul>
 
                 <h6 class="fw-bold mt-5">** Innovation in Treatment of the Degenerative Spine </h6>
@@ -109,7 +109,7 @@
                     </i>
                 </p>
 
-                <h6 class="fw-bold mt-5">** AI & Machine Learning</h6>
+                <h6 class="fw-bold mt-5">* AI & Machine Learning</h6>
                 <p>
                     <i>
                         Abstracts eligible for this category will describe utilization of artificial intelligence, machine learning,
@@ -197,9 +197,6 @@
                 <p>ALL authors listed on an abstract will be required to submit a Financial Relationship Disclosure form which must include ALL financial relationships held in the past 24 months with ineligible companies*, regardless of their relevancy to the topic of the abstract(s).</p>
                 <p>If authors on an abstract have not completed these required forms prior to the submission deadline, the abstract will NOT be reviewed or considered for the meeting program.</p>
 
-                <div class="mb-4">
-                    Visit this link to disclose: <a onClick="window.location.href='<?=base_url().'author'?>'" class="glass-button btn btn-primary align-center" type="button">Disclosure</a>
-                </div>
 
                 <p><i>*An ineligible company is an entity whose primary business is producing, marketing, selling, re-selling, or distributing health care goods or services consumed by or on patients. For specific examples of ineligible companies visit accme.org/standards.</i></p>
 
@@ -252,7 +249,7 @@
 
 
 
-                <?php if(1 == 2) : ?>
+                <?php if(1 == 1) : ?>
                     <div class="row mt-4">
                         <div class="text-center ">
                             <label class="alert alert-danger text-center glass-content submissionBtn w-700" role="alert">

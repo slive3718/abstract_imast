@@ -165,7 +165,7 @@
     let disclosure_current_date = `<?= $disclosure_current_date ?? ''?>`
     let previousUrl = "<?= $previous_url ?? ''?>"
     let previousPage = "<?= $previous_page ?? '' ?>"
-
+    const current_user_type = "<?=session('user_type')?>"
 </script>
 <script>
     $(function(){
@@ -179,7 +179,7 @@
         });
     })
 </script>
-<script  type="text/javascript" src="<?=base_url('assets/js/author_copyright.js?v=3')?>"></script>
+<script  type="text/javascript" src="<?=base_url('assets/js/author_copyright.js?v=7')?>"></script>
 <script  type="text/javascript" src="<?=base_url('assets/js/addressAutoComplete.js')?>"></script>
 <script  type="text/javascript" src="<?=base_url('assets/js/institution.js')?>"></script>
 <script  type="text/javascript" src="<?=base_url('assets/js/institution_autocomplete.js')?>"></script>

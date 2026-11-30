@@ -88,34 +88,63 @@ class ReviewerController extends BaseController
         $reviewer_abstracts = array();
         foreach($reviewerModel as $reviewer){
             $reviewer['abstracts'] = (new PapersModel())->where('active_status', 1)->find($reviewer['paper_id']);
-//
-            if(isset($reviewer['abstracts'])){
-                $reviewer['abstracts_submitter']= (new UserModel())->find($reviewer['abstracts']->id);
-                $reviewer['abstract_categories'] = (new AbstractCategoriesModel())->where('id', $reviewer['abstracts']->abstract_category)->first();
+
+            if(empty($reviewer['abstracts'])){
+                continue;
             }
+
+            $reviewer['abstracts_submitter']= (new UserModel())->find($reviewer['abstracts']->id);
+            $reviewer['abstract_categories'] = (new AbstractCategoriesModel())->where('id', $reviewer['abstracts']->abstract_category)->first();
             $reviewer['reviews'] = (new AbstractReviewModel())->where(array('abstract_id'=> $reviewer['paper_id'], 'reviewer_id'=>session('user_id')))->first();
             $reviewer_abstracts[] = $reviewer;
         }
 
-        return json_encode(['status'=>200, 'message'=>'', 'data'=>$reviewer_abstracts]);
+        return $this->response->setJSON(['status'=>200, 'message'=>'', 'data'=>$reviewer_abstracts]);
     }
 
 
 
-    function getNextBiggerValue($array, $target) {
-    $nextBigger = null;
-    foreach ($array as $value) {
-        if ($value > $target && ($nextBigger === null || $value < $nextBigger)) {
-            $nextBigger = $value;
+    public function getNextReviewAbstract(){
+        $reviewerId = session('user_id');
+
+        // Get active paper IDs in a single query
+        $activePapersModel = new PapersModel();
+        $activePapersID = $activePapersModel->select('id')
+            ->where('active_status', 1)
+            ->findColumn('id') ?? []; // findColumn is more efficient
+
+        if (empty($activePapersID)) {
+            return '';
         }
-    }
-        return $nextBigger;
+
+        // Get reviewed paper IDs
+        $reviewModel = new AbstractReviewModel();
+        $reviewedPapersID = $reviewModel->select('abstract_id')
+            ->where('reviewer_id', $reviewerId)
+            ->findColumn('abstract_id') ?? [];
+
+        // Get unreviewed abstracts assigned to this reviewer
+        $assignedModel = new PaperAssignedReviewerModel();
+        $unreviewedAbstracts = $assignedModel->select('paper_id')
+            ->where('reviewer_id', $reviewerId)
+            ->where('reviewer_type', 'regular')
+            ->whereIn('paper_id', $activePapersID);
+
+        // If there are reviewed papers, exclude them
+        if (!empty($reviewedPapersID)) {
+            $unreviewedAbstracts->whereNotIn('paper_id', $reviewedPapersID);
+        }
+
+        $result = $unreviewedAbstracts
+            ->orderBy('id', 'RANDOM')
+            ->first();
+        
+        return $result ? $result['paper_id'] : '';
     }
 
-    public function getAbstractReview($review_id){
-        // print_r($review_id);exit;
-        $abstractReviewModel = (new AbstractReviewModel());
-        echo json_encode($abstractReviewModel->find($review_id));
+    function getNextReviewAbstractView(){
+        $nextAbstractID = $this->getNextReviewAbstract();
+        return redirect()->to(base_url().'/reviewer/reviewAbstract/'.$nextAbstractID);
     }
 
 
@@ -186,7 +215,7 @@ class ReviewerController extends BaseController
             'review_question_1'=>$_POST['review_question_1'],
             'review_question_2'=>$_POST['review_question_2'],
             'review_question_3'=>$_POST['review_question_3'],
-            'total_score'=> isset($_POST['total_score']) ? intVal($_POST['total_score']) : NULL,
+            'total_score'=> isset($_POST['total_score']) ? ($_POST['total_score']) : NULL,
             'reviewer_comment'=>$_POST['reviewer_comment'],
             'is_approved' =>$isApproved,
             'date_time'=>date('Y-m-d H:i:s')
@@ -209,35 +238,75 @@ class ReviewerController extends BaseController
             ])->findAll();
 
         if (!empty($field_array)) {
-                if(!empty($abstractReviewModel->where(array('abstract_id'=>$_POST['abstract_id'], 'reviewer_id'=>$_POST['reviewer_id']))->get())){
-                    $where = ['abstract_id'=>$_POST['abstract_id'], 'reviewer_id'=>$_POST['reviewer_id']];
-                    $abstractReviewModel->where($where)->set($field_array)->update();
-                    return json_encode(array('status'=>200, 'message'=>'Review successfully updated.'));
-                }else{
+            if($field_array['review_question_1']  == 'coi' || $field_array['review_question_2']  == 'coi' || $field_array['review_question_3']  == 'coi'){
+                ($this->sendCOIEmail($field_array, $paper ));
+            }
+
+            if(!empty($abstractReviewModel->where(array('abstract_id'=>$_POST['abstract_id'], 'reviewer_id'=>$_POST['reviewer_id']))->get())){
+                $where = ['abstract_id'=>$_POST['abstract_id'], 'reviewer_id'=>$_POST['reviewer_id']];
+                $abstractReviewModel->where($where)->set($field_array)->update();
+                return json_encode(array('status'=>200, 'message'=>'Review successfully updated.'));
+            }else{
+                $siteSettings = $SiteSettingsModel->where('name', 'reviewers_reviews_to_close')->first();
+                $abstractReviews = ($abstractReviewModel->where('abstract_id',$_POST['abstract_id']))->findAll();
+                if(count($abstractReviews) >= $siteSettings['value']){
+                    return json_encode(array('status' => 201, 'message' => "Regular Review Task Closed – Paper has been reviewed three times."));
+                }else {
+                    $abstractReviewModel->insert($field_array);
                     $siteSettings = $SiteSettingsModel->where('name', 'reviewers_reviews_to_close')->first();
                     $abstractReviews = ($abstractReviewModel->where('abstract_id',$_POST['abstract_id']))->findAll();
                     if(count($abstractReviews) >= $siteSettings['value']){
-                        return json_encode(array('status' => 201, 'message' => "Regular Review Task Closed – Paper has been reviewed three times."));
-                    }else {
-                        $abstractReviewModel->insert($field_array);
-                        $siteSettings = $SiteSettingsModel->where('name', 'reviewers_reviews_to_close')->first();
-                        $abstractReviews = ($abstractReviewModel->where('abstract_id',$_POST['abstract_id']))->findAll();
-                        if(count($abstractReviews) >= $siteSettings['value']){
 
-                            $emailController = New EmailController();
-                            foreach ($paperReviewers as $reviewers){
-                                $reviewed = $ReviewModel->where(['reviewer_id'=> $reviewers['reviewer_id'], 'abstract_id'=>$_POST['abstract_id']])->findAll();
-                                if(!$reviewed){
-                                    $emailController->sendCustomEmailReviewer(8, $reviewers['reviewer_id'], $_POST['abstract_id'], strip_tags($paper->title));
-                                }
+                        $emailController = New EmailController();
+                        foreach ($paperReviewers as $reviewers){
+                            $reviewed = $ReviewModel->where(['reviewer_id'=> $reviewers['reviewer_id'], 'abstract_id'=>$_POST['abstract_id']])->findAll();
+                            if(!$reviewed){
+                                $emailController->sendCustomEmailReviewer(8, $reviewers['reviewer_id'], $_POST['abstract_id'], strip_tags($paper->title));
                             }
                         }
-                        return json_encode(array('status' => 200, 'message' => 'Review successfully added.'));
                     }
+                    return json_encode(array('status' => 200, 'message' => 'Review successfully added.'));
                 }
-            } else {
-                return json_encode(array('status'=>500, 'message'=>'Error!'));
             }
+        } else {
+            return json_encode(array('status'=>500, 'message'=>'Error!'));
+        }
+    }
+
+    function sendCOIEmail($field_array, $paper): object{
+        $abstract_id = $field_array['abstract_id'];
+        $reviewerData = (new UserModel())->find($field_array['reviewer_id']);
+        $reviewerFullName = $reviewerData['name'] . ' ' . $reviewerData['surname'];
+        $paperCategory = (new AbstractCategoriesModel())->find($paper->abstract_category);
+        $categoryName = $paperCategory['name'] ?? '';
+        $mail = new PhpMail();
+        $from = ['name' => env('MAIL_FROM'), 'email' => env('MAIL_FROM_ADDRESS')];
+        $addTo = [env('EMAIL_BCC_ADDRESS')];
+        $subject = 'Reviewer Conflict of Interest Notification';
+        $addContent = '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin: 0 0 16px 0; font-family: Arial, Helvetica, sans-serif;">
+                          <tr>
+                            <td style="background-color: #f8fafc; border-left: 4px solid #1a4f8b; border-radius: 6px; padding: 20px 24px;">
+                              <p style="margin: 0 0 10px 0; font-size: 12px; text-transform: uppercase; letter-spacing: 1px; color: #1a4f8b; font-weight: bold;">
+                                Conflict of Interest Notice
+                              </p>
+                              <p style="margin: 0 0 12px 0; font-size: 15px; line-height: 1.6; color: #333333;">
+                                A reviewer has indicated a <strong style="color: #c0392b;">conflict of interest</strong> for the <strong> <br>
+                                abstract ID: </strong> ' . $abstract_id . ' <strong> <br>
+                                Reviewer Name: </strong> ' . $reviewerFullName . ' <strong> <br>
+                                Category Name: </strong> ' . $categoryName . ' <strong>
+                              </p>
+                              <p style="margin: 0; font-size: 15px; line-height: 1.6; color: #333333;">
+                                Please take the necessary action to reassign this abstract to an alternative reviewer.
+                              </p>
+                            </td>
+                          </tr>
+                        </table>' ;
+        return $mail->send(
+            $from,
+            $addTo,
+            $subject,
+            $addContent
+        );
     }
 
 
@@ -306,20 +375,6 @@ class ReviewerController extends BaseController
 // Handling file upload errors
         return json_encode(['status' => 500, 'message' => 'Error uploading file.', 'data' => '']);
 
-    }
-
-    function getNextReviewAbstract($current_abstract_id){
-        $abstractReviews = (new AbstractReviewModel())->where(['reviewer_id'=>session('user_id')])->findAll();
-
-        $reviewer_abstracts = array();
-        if(!empty($abstractReviews)){
-            foreach ($abstractReviews as $reviews){
-                $reviewer_abstracts[] = $reviews['abstract_id'];
-            }
-        }
-
-        $nextBiggerValue = $this->getNextBiggerValue($reviewer_abstracts, $current_abstract_id);
-        echo ($nextBiggerValue);
     }
 
     public function DeclineReviewerAbstract(){

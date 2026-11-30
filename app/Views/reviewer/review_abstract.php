@@ -244,7 +244,7 @@
                 </div>
                     <form id="formReviewData">
                         <div class="p-2">
-                            <h6 class="mt-2"><span class="text-danger">*</span> Please rate the abstract from 1-5 (A Score of 1 is the best score, 5 is the worst score) in each of the three categories below. Full instructions can be found <a href="<?=base_url('assets/documents/reviewers/IMAST26_Abstract_Reviewer_Instructions_OneWorld.pdf')?>">here</a>.</h6>
+                            <h6 class="mt-2"><span class="text-danger">*</span> Please rate the abstract from 1-5 (A Score of 1 is the best score, 5 is the worst score) in each of the three categories below. Full instructions can be found <a href="<?=base_url('assets/documents/reviewers/IMAST27_Abstract_Reviewer_Instructions_OneWorld.pdf')?>" target="_blank">here</a>.</h6>
                             <div class="card shadow-sm mt-3">
                                 <div class="card-header bg-light">
                                     <h6 class="card-title mb-0 text-center fw-bolder">Rating Scale</h6>
@@ -304,7 +304,7 @@
                                 <tr>
                                     <td>
                                         <div style="margin-left:5px"><strong>1.	Quality of Content</strong></div>
-                                        <div style="margin-left:20px;margin-bottom:5px"><strong><font color="red">*</font></strong>Is the paper free of commercialism?</div>
+                                        <div style="margin-left:20px;margin-bottom:5px"><strong><font color="red">*</font></strong>Is the abstract well written? Is the content well-organized and communicated effectively?</div>
                                         <div style="margin-left:160px;">
                                             <select name="review_question_1" id="review_question_1" class="requiredSelect form-control border border-primary abstractReviewsScores">
                                                 <?= !empty($abstract_reviews) ? populateOptions($abstract_reviews['review_question_1']) : populateOptions() ?>
@@ -315,7 +315,7 @@
                                 <tr>
                                     <td>
                                         <div style="margin-left:5px"><strong>2.	Study Design</strong></div>
-                                        <div style="margin-left:20px;margin-bottom:5px"><strong><font color="red">*</font></strong>Is the paper free of commercialism?</div>
+                                        <div style="margin-left:20px;margin-bottom:5px"><strong><font color="red">*</font></strong>Is the methodology effective? Is the study design well suited for the research goal?</div>
                                         <div style="margin-left:160px;">
                                             <select name="review_question_2" id="review_question_2" class="requiredSelect form-control border border-primary abstractReviewsScores">
                                                 <?= !empty($abstract_reviews) ? populateOptions($abstract_reviews['review_question_2']) : populateOptions() ?>
@@ -326,7 +326,7 @@
                                 <tr>
                                     <td>
                                         <div style="margin-left:5px"><strong>3.	Innovation </strong></div>
-                                        <div style="margin-left:20px;margin-bottom:5px"><strong><font color="red">*</font></strong>Is the paper free of commercialism?</div>
+                                        <div style="margin-left:20px;margin-bottom:5px"><strong><font color="red">*</font></strong>Is the abstract sharing something new? Does this topic excite you?</div>
                                         <div style="margin-left:160px;">
                                             <select name="review_question_3" id="review_question_3" class="requiredSelect form-control border border-primary abstractReviewsScores">
                                                 <?= !empty($abstract_reviews) ? populateOptions($abstract_reviews['review_question_3']) : populateOptions() ?>
@@ -351,16 +351,16 @@
                         <div class="p-3">
                             <div class="card">
                                 <div class="card-header">
-                                    <b>Reviewer Comments</b>
+                                    <b>Reviewer Comments <span id="reviewer_comment_required" class="text-danger" style="display: none;">*</span></b>
                                 </div>
                                 <div class="card-body" style="padding: 0 !important;">
-                                    <textarea class="form-control requiredText" name="reviewer_comment" cols="115" rows="3" id="reviewer_comment" placeholder="Start typing here..."><?=(!empty($abstract_reviews)?$abstract_reviews['reviewer_comment'] !== "" ? $abstract_reviews['reviewer_comment']:'':'')?></textarea>
+                                    <textarea class="form-control" name="reviewer_comment" cols="115" rows="3" id="reviewer_comment" placeholder="Start typing here..."><?=(!empty($abstract_reviews)?$abstract_reviews['reviewer_comment'] !== "" ? $abstract_reviews['reviewer_comment']:'':'')?></textarea>
                                 </div>
                             </div>
                         </div>
                 </div>
             <div class="mt-4">
-                <input type="button" value="Save" style="width:150px" class="btn btn-success mt-" onclick="submitFormReview();">
+                <button type="button" id="reviewSubmitButton" style="width:150px" class="btn btn-success mt-" onclick="submitFormReview();">Save</button>
             </div>
         </div>
 </main>
@@ -399,13 +399,34 @@
 
     function totalScores(){
         let sum = 0;
+        let hasCOI = false;
+        let hasNA = false;
         $('.abstractReviewsScores').each(function () {
+            if($(this).val() === 'coi'){
+                hasCOI = true;
+            }
+            if($(this).val() === 'n/a'){
+                hasNA = true;
+            }
             var value = parseFloat($(this).val());
             if (!isNaN(value)) {
                 sum += value;
             }
         });
-        $('input[name="total_score"]').val(parseInt(sum));
+        if(hasCOI){
+            $('input[name="total_score"]').val('COI');
+        }else if(hasNA){
+            $('input[name="total_score"]').val('N/A');
+        }else{
+            $('input[name="total_score"]').val(parseInt(sum));
+        }
+
+        let commentRequired = hasCOI || hasNA;
+        $('#reviewer_comment')
+            .toggleClass('requiredText', commentRequired)
+            .prop('required', commentRequired)
+            .attr('aria-required', commentRequired);
+        $('#reviewer_comment_required').toggle(commentRequired);
     }
 
     function submitFormReview() {
@@ -435,16 +456,15 @@
 
         $(".requiredText").each(function() {
             if($(this).val().trim() == ''){
+                missing_fields = 1;
+                requiredFieldsArray.push($(this).attr('id'));
                 $(this).addClass('border-danger')
-                return false;
             }
         });
-        // return false;
 
 
         if (missing_fields > 0) {
             toastr.error('Please fill all required fields');
-            console.log(requiredFieldsArray[0])
             window.location.href = "#" + requiredFieldsArray[0];
             $('html, body').animate({
                 scrollTop: $('#' + requiredFieldsArray[0]).offset().top - 200
@@ -465,8 +485,8 @@
             data: formData,
             contentType: false,
             processData: false,
+            dataType: "json",
             success: function (data) {
-                data = JSON.parse(data)
                 if (data.status == 200) {
                     Swal.fire({
                         title: data.message,
@@ -530,10 +550,14 @@
                                 .fail(function (jqXHR, textStatus, errorThrown) {
                                     // Handle a failed response
                                     console.error(textStatus, errorThrown);
+                                    restoreReviewSubmitButton();
                                 });
+                        } else {
+                            restoreReviewSubmitButton();
                         }
                     })
                 }else if(data.status == 201){
+                    restoreReviewSubmitButton();
                     Swal.fire({
                         title: 'Info',
                         text: data.message,
@@ -547,10 +571,27 @@
 
                         }
                     })
+                } else {
+                    restoreReviewSubmitButton();
                 }
+            },
+            beforeSend: function () {
+                $('#reviewSubmitButton')
+                    .prop('disabled', true)
+                    .html('<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Saving...');
+            },
+            error: function () {
+                toastr.error('An error occurred while saving your review. Please try again.');
+                restoreReviewSubmitButton();
             }
 
-        }, 'json')
+        })
 
+    }
+
+    function restoreReviewSubmitButton() {
+        $('#reviewSubmitButton')
+            .prop('disabled', false)
+            .html('Save');
     }
 </script>

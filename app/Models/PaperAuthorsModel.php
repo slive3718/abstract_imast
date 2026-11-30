@@ -20,7 +20,7 @@ class PaperAuthorsModel extends BaseModel
         $this->allowedFields = $this->db->getFieldNames($this->table);
     }
 
-    protected function withUserAndRemovalStatus()
+    protected function activeUsers(): object
     {
         return $this->select('
             paper_authors.*,
@@ -34,7 +34,7 @@ class PaperAuthorsModel extends BaseModel
             ->where('rpa.id', NULL); // Only include authors that are NOT removed
     }
 
-    protected function activeUsers()
+    protected function activeUsersWithProfile(): object
     {
         return $this
             ->join($this->sharedDB->database.'.users u', 'paper_authors.author_id = u.id', 'left')
@@ -43,6 +43,9 @@ class PaperAuthorsModel extends BaseModel
             ->where('rpa.id', NULL); // Only include authors that are NOT removed
     }
 
+    public function getActivePaperAuthors(){
+        return $this->activeUsers();
+    }
     public function GetJoinedUser($paper_id)
     {
         try {
@@ -101,7 +104,7 @@ class PaperAuthorsModel extends BaseModel
     {
         try {
             $query =  $this->table('paper_authors')
-                ->select('paper_authors.*, u.name as user_name, u.surname as user_surname,  IFNULL(rpa.id, 0) as is_removed')
+                ->select('paper_authors.*, u.name as user_name, u.surname as user_surname,middle_name,  IFNULL(rpa.id, 0) as is_removed')
                 ->join($this->sharedDB->database.'.users u', 'paper_authors.author_id = u.id', 'left')
                 ->join('removed_paper_authors rpa', 'paper_authors.id = rpa.paper_author_id', 'left');
                 if($paper_id){
@@ -139,7 +142,7 @@ class PaperAuthorsModel extends BaseModel
 
     public function getAuthorsWithProfilesQuery(array $paperIds = []): object
     {
-        $builder = $this->withUserAndRemovalStatus();
+        $builder = $this->activeUsers();
 
         if(!empty($paperIds))
             $builder->whereIn('paper_authors.paper_id', $paperIds);
@@ -161,7 +164,7 @@ class PaperAuthorsModel extends BaseModel
     }
 
     public function getByAuthors($authorsIds): array {
-        return $this->withUserAndRemovalStatus()
+        return $this->activeUsers()
             ->join('papers p', 'paper_authors.paper_id = p.id', 'left')
             ->select('paper_authors.*, p.*')
             ->whereIn('author_id', $authorsIds)
@@ -170,5 +173,25 @@ class PaperAuthorsModel extends BaseModel
 
     public function getMembershipAllAuthors(){
         return $this->activeUsersBaseQuery();
+    }
+
+    public function getAuthorsAcceptedByAdmin(int $paperId = null, array $orderBy = null): array
+    {
+        $builder = $this->activeUsers();
+        $builder->join('admin_abstract_acceptance aaa', 'paper_authors.paper_id = aaa.abstract_id', 'left');
+        $builder->where('aaa.acceptance_confirmation', 1);
+
+        if(!empty($orderBy))
+            $builder->orderBy($orderBy['column'], $orderBy['direction']);
+
+        $builder->orderBy('paper_authors.author_order', 'ASC');
+
+        $builder->where('rpa.id', NULL); // Only include authors that are NOT removed
+
+        if ($paperId !== null) {
+            $builder->where('paper_authors.paper_id', $paperId);
+        }
+
+        return $builder->findAll();
     }
 }

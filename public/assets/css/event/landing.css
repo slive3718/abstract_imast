@@ -37,3 +37,36 @@ body{
 .w-700{
     width: 700px !important;
 }
+
+@media (max-width: 767.98px) {
+    main {
+        margin-top: 1rem;
+        margin-bottom: 1.5rem;
+    }
+
+    main.light-white > .container-landing {
+        width: 100%;
+        max-width: 100%;
+        margin: 0;
+        padding: 0;
+        border-radius: 0;
+    }
+
+    .container-landing > .card > .container.p-5 {
+        padding: 1rem !important;
+    }
+
+    .container-landing .mt-5 {
+        margin-top: 1.5rem !important;
+    }
+
+    .container-landing .mt-4 {
+        margin-top: 1rem !important;
+    }
+
+    .container-landing .w-700 {
+        width: 100% !important;
+        max-width: 100%;
+        white-space: normal;
+    }
+}

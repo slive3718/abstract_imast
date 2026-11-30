@@ -6,11 +6,11 @@
     <?=$presentation_data_view ?? ''?>
     <div class="card mt-2">
         <div class="card-header bg-primary text-white p-3">
-            IMAST Innovation Celebration Page
+            Innovation Celebration
         </div>
         <div class="card-body">
             <p>
-                SRS is pleased to offer complimentary registration for IMAST faculty to attend the IMAST Innovation Celebration on Friday, April 17, 2026 from 17:30-19:00. Please indicate whether you plan to attend this event:
+                SRS is pleased to offer complimentary registration for IMAST faculty to attend the IMAST Innovation Celebration on Friday, April 9, 2027 from 17:30-19:00. Please indicate whether you plan to attend this event:
             </p>
            <form id="agreementForm" class="p-4">
                <input type="radio" name="celebration_attendance" id="attending" value="1" <?= !empty($acceptanceDetails) && $acceptanceDetails['celebration_attendance'] === '1' ? 'checked' : ''?> >
@@ -19,8 +19,8 @@
                <input type="radio" name="celebration_attendance" id="not_attending" value="0" <?= !empty($acceptanceDetails) && $acceptanceDetails['celebration_attendance'] === '0' ? 'checked' : ''?> >
                <label for="not_attending"> No, I do NOT plan to attend the Innovation Celebration. Please do not register me for this event.</label>
 
-               <p class="mt-4"><span class="text-danger">*</span> Please Note: Guests of IMAST faculty will not be registered for the Innovation Celebration. Tickets may be purchased on the
-                   <a href="https://www.srs.org/Meetings-Conferences/IMAST/IMAST2026#registration" target="_blank"> SRS IMAST Website </a>  for $50, per guest. </p>
+               <p class="mt-4"><span class="text-danger">*</span> Please Note: Guests of IMAST faculty will not be registered for the Innovation Celebration. Registration will open on December 1, 2026 and tickets may be purchased on the
+                   <a href="https://www.srs.org/Meetings-Conferences/IMAST/IMAST2027#registration" target="_blank"> SRS IMAST Website </a>  at that time. </p>
                <button type="button" class="btn btn-primary mt-4 continueBtn" >Save and Continue</button>
             </form>
 

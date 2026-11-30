@@ -36,9 +36,10 @@ $routes->group('admin', ['filter' => 'authGuard:admin'],  function ($routes) {
 
     $routes->get('logout', 'admin\Abstracts\AdminLogin::logout/$1');
     $routes->get('papers_list', 'admin\Abstracts\AbstractController::papers_list');
-    $routes->get('panels_list', 'admin\Abstracts\AbstractController::panels_list');
+    $routes->get('inactive_papers_list', 'admin\Abstracts\AbstractController::inactive_papers_list');
     $routes->get('getAllPanels', 'admin\Abstracts\AbstractController::getAllPanels');
     $routes->post('delete_abstract', 'admin\Abstracts\AbstractController::delete_abstract/$1');
+    $routes->post('restore_abstract', 'admin\Abstracts\AbstractController::restore_abstract/$1');
     $routes->get('reviewer_list', 'admin\Abstracts\AbstractController::reviewer_list');
     $routes->get('getReviewerList', 'admin\Abstracts\AbstractController::getReviewerList');
     $routes->get('exportScores', 'admin\Abstracts\AbstractController::exportScores/$1');
@@ -59,7 +60,11 @@ $routes->group('admin', ['filter' => 'authGuard:admin'],  function ($routes) {
     $routes->get('panelist/(:any)', 'admin\Abstracts\AbstractController::panelist/$1');
     $routes->get('permissions/(:any)', 'admin\Abstracts\AbstractController::permissions/$1');
     $routes->post('save_admin_acceptance', 'admin\Abstracts\AbstractController::save_admin_acceptance/$1');
-    $routes->post('update_abstract_ajax', 'admin\Abstracts\AbstractController::update_abstract_ajax');
+    $routes->post('update_paper_ajax', 'admin\Abstracts\AbstractController::update_paper_ajax');
+    $routes->post('assign_abstract_author', 'admin\Abstracts\AbstractController::assign_abstract_author');
+    $routes->post('add_author_ajax', 'admin\Abstracts\AbstractController::add_author_ajax');
+    $routes->post('update_paper_authors', 'admin\Abstracts\AbstractController::update_paper_authors');
+    $routes->post('quick_add_author', 'admin\Abstracts\AbstractController::quick_add_author');
 
     $routes->get('view_abstract_panel/(:any)', 'admin\Abstracts\AbstractController::view_abstract_panel/$1');
     $routes->get('view_individual_panel/(:any)', 'admin\Abstracts\AbstractController::view_individual_panel/$1');
@@ -114,6 +119,7 @@ $routes->group('admin', ['filter' => 'authGuard:admin'],  function ($routes) {
     $routes->get('report/all_abstract_data', 'admin\Reports::all_abstract_data');
     $routes->get('report/agendaToWord(:any)', 'admin\Reports::agendaToWord/$1'); //Excel Agenda Export to MS Word
     $routes->get('report/printAll', 'admin\Reports::printAll');
+    $routes->get('report/scores_and_comments_report', 'admin\Reports::scores_and_comments_report');
     $routes->get('report/srr_report', 'admin\Reports::srr_report');
     $routes->get('report/cme_reviews_report', 'admin\Reports::cme_reviews_report');
     $routes->get('report/all_accepted_authors_disclosures_report', 'admin\Reports::all_accepted_authors_disclosures_report');
@@ -128,7 +134,9 @@ $routes->group('admin', ['filter' => 'authGuard:admin'],  function ($routes) {
     $routes->post('scheduler/getAllPapers', 'admin\Abstracts\AbstractController::getAllPapers');
     $routes->post('scheduler/getAllRooms', 'admin\Abstracts\AbstractController::getAllRooms');
     $routes->post('scheduler/getAllSessionChair', 'admin\Abstracts\AbstractController::getAllSessionChair');
+    $routes->post('scheduler/getAllTableModerators', 'admin\Abstracts\AbstractController::getAllTableModerators');
     $routes->post('scheduler/getAllPaperType', 'admin\Abstracts\AbstractController::getAllPaperType');
+    $routes->post('scheduler/getAllSchedulerSessions', 'admin\Abstracts\SchedulerController::getAllSchedulerSessionTags');
     $routes->post('scheduler/getSchedulerAllowedDate', 'admin\Abstracts\SchedulerController::getSchedulerAllowedDate');
 
     $routes->post('scheduler/create', 'admin\Abstracts\SchedulerController::create');
@@ -147,6 +155,8 @@ $routes->group('admin', ['filter' => 'authGuard:admin'],  function ($routes) {
 
     $routes->get('getCMEReviewerList', 'admin\CMEReviewersController::getCMEReviewerList');
 
+//    ####### Statistics
+    $routes->get('statistics', 'admin\StatisticsController::index');
 
 //    ####### FOR BULK IMPORT ASSIGNING OF REVIEWERS
     $routes->get('bulk_assign', 'admin\Abstracts\BulkAssignController::bulk_assign');
@@ -296,7 +306,6 @@ $routes->group('acceptance', ['filter' => 'authGuard:acceptance'],  function ($r
     $routes->get('invited_speaker_acceptance/(:any)', 'acceptance\InvitedAcceptanceController::invited_speaker_acceptance/$1');
     $routes->get('invited_speaker_travel_expense/(:any)', 'acceptance\InvitedAcceptanceController::invited_speaker_travel_expense/$1');
     $routes->get('invited_speaker_acceptance_finalize/(:any)', 'acceptance\InvitedAcceptanceController::speaker_acceptance_finalize/$1');
-    $routes->get('invited_celebration/(:any)', 'acceptance\InvitedAcceptanceController::invited_celebration/$1');
 
     //Invited Presentation
     $routes->get('invited_presentation_menu/(:any)', 'acceptance\InvitedPresentationController::invited_presentation_acceptance_menu/$1');
