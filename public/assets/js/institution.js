@@ -7,6 +7,32 @@ $('.submitNewInstitutionBtn').on('click', function() {
     submitNewInstitution(institution_name, institution_country, institution_state, institution_city);
 });
 
+function showInstitutionAlert(options) {
+    const originalDidOpen = options.didOpen;
+
+    return Swal.fire({
+        ...options,
+        didOpen: function (popup) {
+            const highestModalZIndex = Array.from(document.querySelectorAll('.modal.show'))
+                .reduce(function (highest, modal) {
+                    return Math.max(
+                        highest,
+                        parseInt(window.getComputedStyle(modal).zIndex, 10) || 1055
+                    );
+                }, 1055);
+            const container = Swal.getContainer();
+
+            if (container) {
+                container.style.zIndex = String(highestModalZIndex + 20);
+            }
+
+            if (typeof originalDidOpen === 'function') {
+                originalDidOpen(popup);
+            }
+        }
+    });
+}
+
 function submitNewInstitution(institution_name, institution_countryId, institution_stateId, institution_cityId) {
     $.ajax({
         url: base_url + 'institution/add_new',
@@ -23,7 +49,7 @@ function submitNewInstitution(institution_name, institution_countryId, instituti
 
             switch (xhr.status) {
                 case 200:
-                    Swal.fire({
+                    showInstitutionAlert({
                         icon: 'success',
                         title: 'Success!',
                         text: 'Institution was successfully submitted.'
@@ -35,7 +61,7 @@ function submitNewInstitution(institution_name, institution_countryId, instituti
                     break;
 
                 case 400:
-                    Swal.fire({
+                    showInstitutionAlert({
                         icon: 'error',
                         title: 'Error',
                         text: data.error || 'Missing field.'
@@ -43,7 +69,7 @@ function submitNewInstitution(institution_name, institution_countryId, instituti
                     break;
 
                 case 409:
-                    Swal.fire({
+                    showInstitutionAlert({
                         icon: 'info',
                         title: 'Duplicate Entry',
                         text: data.error || 'Institution already exists or is awaiting approval.'
@@ -51,7 +77,7 @@ function submitNewInstitution(institution_name, institution_countryId, instituti
                     break;
 
                 default:
-                    Swal.fire({
+                    showInstitutionAlert({
                         icon: 'error',
                         title: 'Error',
                         text: 'An unknown error occurred.'
@@ -61,7 +87,7 @@ function submitNewInstitution(institution_name, institution_countryId, instituti
         },
         error: function (jqXhr, textStatus, errorMessage) {
             console.error('Error:', jqXhr);
-            Swal.fire({
+            showInstitutionAlert({
                 icon: 'error',
                 title: 'Request Failed',
                 text: jqXhr.responseJSON?.error || 'Failed to submit the institution.'

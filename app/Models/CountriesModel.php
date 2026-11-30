@@ -5,6 +5,7 @@ use CodeIgniter\Model;
 
 class CountriesModel extends Model
 {
+    protected $DBGroup = 'shared';
     protected $table = 'countries';
     protected $primaryKey = 'id';
 

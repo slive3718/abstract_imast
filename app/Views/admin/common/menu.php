@@ -103,6 +103,7 @@
                             <ul class="dropdown-menu dropdown-menu-end mt-3" aria-labelledby="dropdownMenuButton1" style="background-color:#2aa69c">
                                 <li><button class="dropdown-item" id="userInfoBtn" href="#">My Information</button></li>
                                 <li><button class="dropdown-item" id="changePasswordBtn" href="#">Password Setting</button></li>
+                                <li><a class="dropdown-item" href="<?= base_url('admin/addresses') ?>">Addresses</a></li>
                                 <li><button class="dropdown-item" id="logoutBtn" href="#">Logout</button></li>
                             </ul>
                         </div>

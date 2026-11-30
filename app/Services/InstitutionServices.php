@@ -94,9 +94,21 @@ class InstitutionServices extends BaseService
             $stateId = $institution['state_id'] ? (int)$institution['state_id'] : null;
 
             // Use the robust helper to get address components
-            $cityName = $this->getAddressComponentName($this->citiesModel, $cityId, 'Unknown City');
-            $countryName = $this->getAddressComponentName($this->countriesModel, $countryId, 'Unknown Country');
-            $stateName = $this->getAddressComponentName($this->statesModel, $stateId, 'Unknown State');
+            $cityName = $this->getAddressComponentName(
+                $this->citiesModel,
+                $cityId,
+                $cityId === null ? '' : 'Unknown City'
+            );
+            $countryName = $this->getAddressComponentName(
+                $this->countriesModel,
+                $countryId,
+                $countryId === null ? '' : 'Unknown Country'
+            );
+            $stateName = $this->getAddressComponentName(
+                $this->statesModel,
+                $stateId,
+                $stateId === null ? '' : 'Unknown State'
+            );
 
             return [
                 'id' => $institution['id'] ?? $institutionId,
@@ -151,8 +163,8 @@ class InstitutionServices extends BaseService
             st.name as institution_state,
            ')
             ->join($this->sharedDB->database. '.cities ci', 'institution.city_id = ci.id', 'left')
-            ->join($this->sharedDB->database. '.countries co', 'ci.country_id = co.id', 'left')
-            ->join($this->sharedDB->database. '.states st', 'ci.state_id = st.id', 'left');
+            ->join($this->sharedDB->database. '.countries co', 'institution.country_id = co.id', 'left')
+            ->join($this->sharedDB->database. '.states st', 'institution.state_id = st.id', 'left');
         if($institution_id){
             $query->where('institution.id', $institution_id);
         }
