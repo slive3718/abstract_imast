@@ -2,6 +2,7 @@
 
 namespace App\Controllers;
 
+use App\Models\CitiesModel;
 use App\Models\InstitutionModel;
 
 class Institution extends User
@@ -15,8 +16,8 @@ class Institution extends User
     public function add_new()
     {
         $required_data = [
-            'institution_name',
-            'institution_country_id',
+            'institution_name' => 'Institution name is required',
+            'institution_country_id' => 'Institution country is required',
         ];
 
         $post = $this->request->getPost();
@@ -24,12 +25,22 @@ class Institution extends User
         $post['institution_city_id'] = ($post['institution_city_id'] ?? '') ?: null;
 
         // Validate required fields
-        foreach ($required_data as $required) {
-            if (!isset($post[$required]) || $post[$required] === '') {
+        foreach ($required_data as $field => $message) {
+            if (!isset($post[$field]) || $post[$field] === '') {
                 return $this->response->setStatusCode(400)->setJSON([
-                    'error' => "{$required} is required"
+                    'error' => "{$message} is required"
                 ]);
             }
+        }
+
+        $hasCities = (new CitiesModel())
+            ->where('country_id', $post['institution_country_id'])
+            ->countAllResults() > 0;
+
+        if ($hasCities && $post['institution_city_id'] === null) {
+            return $this->response->setStatusCode(400)->setJSON([
+                'error' => 'Institution city is required'
+            ]);
         }
 
         // Check if institution already exists

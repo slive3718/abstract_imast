@@ -1,8 +1,28 @@
 $('.submitNewInstitutionBtn').on('click', function() {
-    let institution_name = $('#institutionName').val();
+    let institution_name = $('#institutionName').val().trim();
     let institution_country = $('#institutionCountryId').val();
     let institution_state = $('#institutionStateId').val();
     let institution_city = $('#institutionCityId').val();
+
+    if (!institution_name) {
+        showInstitutionAlert({
+            icon: 'warning',
+            title: 'Institution name required',
+            text: 'Please enter the institution name to continue.'
+        });
+        $('#institutionName').trigger('focus');
+        return;
+    }
+
+    if (!institution_country) {
+        showInstitutionAlert({
+            icon: 'warning',
+            title: 'Country or region required',
+            text: 'Please select a country or region from the suggestions.'
+        });
+        $('#institutionCountry').trigger('focus');
+        return;
+    }
 
     submitNewInstitution(institution_name, institution_country, institution_state, institution_city);
 });

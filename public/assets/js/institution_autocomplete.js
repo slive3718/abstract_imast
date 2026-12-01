@@ -51,33 +51,52 @@ function autoCompleteCountries(element, url) {
 
     $(element).autocomplete({
         source: function (request, response) {
+            const noCountries = [{
+                label: 'No available country or region',
+                value: request.term,
+                unavailable: true,
+                disabled: true
+            }];
+
             $.ajax({
                 url: url,
                 dataType: "json",
                 type: "POST",
                 data: { searchValue: request.term },
                 success: function (data) {
-                    response($.map(data.data, function (item) {
+                    const countries = $.map(data.data || [], function (item) {
                         return {
                             label: item.name,
                             value: item.name,
                             id: item.id
                         };
-                    }));
+                    });
+                    response(countries.length ? countries : noCountries);
+                },
+                error: function () {
+                    response(noCountries);
                 }
             });
         },
         minLength: 2,
         select: function (event, ui) {
+            if (ui.item.unavailable) {
+                event.preventDefault();
+                return;
+            }
+
             $('#institutionCountryId').val(ui.item.id);
             $('#institutionState, #institutionStateId, #institutionCity, #institutionCityId').val('');
             g_countryId = ui.item.id;
             g_stateId = null;
             autocompleteState(ui.item.id);
             autocompleteCity(g_countryId, null); // Reinitialize city with country ID
-            checkCountryHasCities(ui.item.id);
         },
         change: function (event, ui) {
+            if (ui.item && ui.item.unavailable) {
+                return;
+            }
+
             if (!ui.item) {
                 const enteredValue = $(this).val();
                 $(this).val('');
@@ -100,35 +119,8 @@ function clearInstitutionCountry() {
     $('#institutionCountryId').val('');
     $('#institutionState, #institutionStateId, #institutionCity, #institutionCityId').val('');
     $('#institutionCity').prop('disabled', false);
-    $('#institutionCity').attr('aria-required', 'false');
-    $('#institutionCityRequired').prop('hidden', true);
-    $('#institutionCityOptional').prop('hidden', false);
     g_countryId = null;
     g_stateId = null;
-}
-
-function checkCountryHasCities(countryId) {
-    const $city = $('#institutionCity');
-    $city.prop('disabled', true);
-
-    $.ajax({
-        url: base_url + '/locations/has_country_cities',
-        dataType: 'json',
-        type: 'POST',
-        data: { country_id: countryId },
-        success: function (data) {
-            if ($('#institutionCountryId').val() === String(countryId)) {
-                $city.prop('disabled', !data.has_cities);
-                $city.attr('aria-required', data.has_cities ? 'true' : 'false');
-                $('#institutionCityRequired').prop('hidden', !data.has_cities);
-                $('#institutionCityOptional').prop('hidden', data.has_cities);
-            }
-        },
-        error: function (jqXhr) {
-            console.error('Unable to check country cities:', jqXhr);
-            alert(jqXhr.responseJSON?.error || 'Unable to check whether this country has available cities.');
-        }
-    });
 }
 
 function autocompleteState(countryId) {
@@ -176,9 +168,7 @@ function autocompleteState(countryId) {
 }
 
 function autocompleteCity(countryId = null, stateId = null) {
-    const url = stateId
-        ? base_url + '/locations/get_state_cities'
-        : base_url + '/locations/get_all_cities';
+    const url = base_url + '/locations/get_all_cities';
 
     if ($('#institutionCity').data('ui-autocomplete')) {
         $('#institutionCity').autocomplete('destroy');
@@ -196,7 +186,7 @@ function autocompleteCity(countryId = null, stateId = null) {
                     state_id: stateId || g_stateId
                 },
                 success: function (data) {
-                    response($.map(data.data, function (item) {
+                    const cities = $.map(data.data || [], function (item) {
                         return {
                             id: item.id,
                             label: item.completeAddress,
@@ -207,13 +197,24 @@ function autocompleteCity(countryId = null, stateId = null) {
                             country: item.country_name,
                             country_id: item.country_id
                         };
-                    }));
+                    });
+
+                    response(cities.length ? cities : [{
+                        label: 'No available city or town',
+                        value: request.term,
+                        unavailable: true
+                    }]);
                 }
             });
         },
         minLength: stateId ? 3 : 4,
         delay: 300,
         select: function (event, ui) {
+            if (ui.item.unavailable) {
+                event.preventDefault();
+                return;
+            }
+
             $('#institutionCityId').val(ui.item.id);
             $('#institutionCity').val(ui.item.value);
             $('#institutionCountry').val(ui.item.country);
@@ -231,8 +232,16 @@ function autocompleteCity(countryId = null, stateId = null) {
             if (!ui.item) {
                 $(this).val('');
                 $('#institutionCityId').val('');
-                alert('Please select a valid city');
+                $('#institutionState, #institutionStateId').val('');
+                g_stateId = null;
             }
+        }
+    });
+
+    $('#institutionCity').off('input.clearCityState').on('input.clearCityState', function () {
+        if (!$(this).val()) {
+            $('#institutionCityId, #institutionState, #institutionStateId').val('');
+            g_stateId = null;
         }
     });
 }
