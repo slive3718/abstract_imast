@@ -100,6 +100,9 @@ function clearInstitutionCountry() {
     $('#institutionCountryId').val('');
     $('#institutionState, #institutionStateId, #institutionCity, #institutionCityId').val('');
     $('#institutionCity').prop('disabled', false);
+    $('#institutionCity').attr('aria-required', 'false');
+    $('#institutionCityRequired').prop('hidden', true);
+    $('#institutionCityOptional').prop('hidden', false);
     g_countryId = null;
     g_stateId = null;
 }
@@ -116,6 +119,9 @@ function checkCountryHasCities(countryId) {
         success: function (data) {
             if ($('#institutionCountryId').val() === String(countryId)) {
                 $city.prop('disabled', !data.has_cities);
+                $city.attr('aria-required', data.has_cities ? 'true' : 'false');
+                $('#institutionCityRequired').prop('hidden', !data.has_cities);
+                $('#institutionCityOptional').prop('hidden', data.has_cities);
             }
         },
         error: function (jqXhr) {
