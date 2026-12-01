@@ -26,7 +26,7 @@
                 </div>
 
                 <div class="mb-1">
-                    <label class="form-label fw-semibold" for="institutionCity">City <span class="text-secondary fw-normal">(optional)</span></label>
+                    <label class="form-label fw-semibold" for="institutionCity">City <span id="institutionCityRequired" class="text-danger" aria-hidden="true" hidden>*</span><span id="institutionCityOptional" class="text-secondary fw-normal">(optional)</span></label>
                     <input type="text" name="institutionCity" class="form-control" id="institutionCity" aria-describedby="institutionCityHelp">
                     <input type="hidden" name="institutionCityId" id="institutionCityId">
                     <div class="form-text" id="institutionCityHelp">Select a city if available. If this region has no city entry (such as Hong Kong SAR), leave this blank.</div>
