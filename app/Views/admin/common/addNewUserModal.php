@@ -147,12 +147,6 @@
 
                     </div>
 
-                    <div class="mt-4">
-                        <h5 class="fw-bold mb-3">Divisions</h5>
-                        <div class="row row-cols-2" id="divisionContainer">
-                        </div>
-                    </div>
-
                     <div class="modal-footer">
                         <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
                         <button type="button" class="btn btn-primary" id="saveUserBtn" action="insert">Save changes</button>
@@ -166,34 +160,6 @@
 
 <script>
     $(function(){
-        $.ajax({
-            url: base_url+'admin/getDivisions', // Replace with your actual URL
-            type: 'GET',
-            dataType: 'json',
-            success: function(data) {
-                // Clear the existing checkboxes if any
-                $('#divisionContainer').html('');
-
-                // Iterate over the divisions received from the server
-                $.each(data, function(i, division) {
-                    $('#divisionContainer').append(
-                        '<div class="col">' +
-                        '<div class="form-check">' +
-                        '<input class="form-check-input" type="checkbox" name="divisions[]" id="division_' + division.id + '" value="' + division.id + '">' +
-                        '<label class="form-check-label" for="division_' + division.id + '">' +
-                        division.name +
-                        '</label>' +
-                        '</div>' +
-                        '</div>'
-                    );
-                });
-            },
-            error: function(xhr, status, error) {
-                console.error('Error fetching divisions:', error);
-                // Optionally, display an error message to the user
-            }
-        });
-
         // Insert and Update User
         let userForm = $('#addUserForm');
         userForm.on('click', '#saveUserBtn', function() {
@@ -271,11 +237,6 @@
                 $('#studyGroupDropDown').val('');
             }
 
-            let divisions = JSON.parse(data.profile.division_id);
-            $.each(divisions, function(i, val){
-                console.log(val)
-                $('#division_'+val).prop('checked', true)
-            })
         })
     })
 

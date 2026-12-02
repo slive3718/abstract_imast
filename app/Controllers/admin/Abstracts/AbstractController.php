@@ -1226,10 +1226,6 @@ class AbstractController extends BaseController
 
     }
 
-    public function getDivisions(){
-        return json_encode((new DivisionsModel())->findAll());
-    }
-
     public function delete_abstract(){
         $abstract_id = $_POST['abstract_id'];
         try{

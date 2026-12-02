@@ -51,7 +51,6 @@ $routes->group('admin', ['filter' => 'authGuard:admin'],  function ($routes) {
     $routes->post('getAllPapers', 'admin\Abstracts\AbstractController::getAllPapers');
     $routes->post('getAllPanels', 'admin\Abstracts\AbstractController::getAllPanels');
     $routes->post('getAllPanelsWithId', 'admin\Abstracts\AbstractController::getAllPanelsWithId');
-    $routes->get('getDivisions', 'admin\Abstracts\AbstractController::getDivisions');
     $routes->post('assign_reviewer', 'admin\Abstracts\AbstractController::assign_reviewer');
 
     $routes->get('abstract_acceptance_view/(:any)', 'admin\Abstracts\AbstractController::abstract_acceptance_view/$1');
