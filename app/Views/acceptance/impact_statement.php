@@ -51,7 +51,7 @@
                         Click <strong>"Continue"</strong> to proceed.
                         <span class="text-danger"> * </span>
                         <div class="mt-3">
-                            <input type="checkbox" class="mb-4" name="impact_statement_agreement" id="impact_statement_agreement" <?=!empty($acceptanceDetails['impact_statement_agreement'] ) && $acceptanceDetails['impact_statement_agreement'] == '1' ? 'checked' : ''?>> <label for="impact_statement_agreement"> <?= esc(acceptance_event()['impact_statement_checkbox']) ?>. </label>
+                            <input type="checkbox" class="mb-4" name="impact_statement_agreement" id="impact_statement_agreement" <?=!empty($acceptanceDetails['impact_statement_agreement'] ) && $acceptanceDetails['impact_statement_agreement'] == '1' ? 'checked' : ''?>> <label for="impact_statement_agreement"> <?= esc(acceptance_event()['impact_statement_checkbox']) ?> </label>
                             <br>
                             <button class="btn btn-success continueBtn">Save Continue</button>
                         </div>
