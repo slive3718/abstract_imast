@@ -1,8 +1,7 @@
 <div>
     <div>
         <p>
-            For the 34th International Meeting on Advanced Spine Techniques (IMAST), scheduled for April 7-9, 2027 in Copenhagen, Denmark,
-            faculty are responsible for their own travel, housing, and social event add-on costs.
+            <?= esc(acceptance_event()['travel_expense']) ?>
         </p>
     </div>
 

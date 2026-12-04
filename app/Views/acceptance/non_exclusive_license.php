@@ -8,7 +8,7 @@
         </div>
         <div class="card-body">
             <p>
-                For all presentations presented at the 33rd IMAST, I attest that:
+                For all presentations presented at the <?= esc(acceptance_event()['ordinal']) ?> <?= esc(acceptance_event()['short_name']) ?>, I attest that:
             </p>
             <p>
                 I have created, and I am the current copyright holder of a paper/poster/e-poster/invited presentation and all contents therein (hereinafter referred to as the "Work").
@@ -108,4 +108,3 @@
     }
 
 </script>
-

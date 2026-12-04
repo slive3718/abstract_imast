@@ -215,6 +215,7 @@
         <img id="main-banner" src="<?=base_url()?>main_banner.png" class=" figure-img w-100" alt="Main Banner" />
     </div>
 </div>
+<?php echo view('acceptance/common/acceptance_config'); ?>
 <script>
     $(function(){
         $('#changePasswordBtn').on('click', function(){

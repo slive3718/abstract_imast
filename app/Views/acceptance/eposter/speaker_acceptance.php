@@ -1,5 +1,6 @@
 
 <?= view('acceptance/common/menu'); ?>
+
 <body>
 <?php //print_r($admin_acceptance);exit; ?>
 <div class="container">
@@ -11,7 +12,7 @@
         </div>
         <div class="card-body">
             <p class="fw-bold">Congratulations!</p>
-            <p>It is the distinct pleasure of the Scoliosis Research Society to invite you to present your abstract at the 33rd IMAST, April 15-17, 2026 in Toronto, ON, Canada.</p>
+            <p><?= esc(acceptance_event()['acceptance_welcome_message']) ?></p>
             
             <p>
                 You have been invited to participate in the following session:
@@ -30,13 +31,13 @@
                 <div class="form-check">
                     <input class="form-check-input" type="radio" name="participation" id="accept" value="1" <?= !empty($acceptanceDetails) && $acceptanceDetails['acceptance_confirmation'] == 1 ? 'checked' : ''?>>
                     <label class="form-check-label" for="accept">
-                        Yes, I confirm my participation for this assignment at the 33rd IMAST, April 15-17, 2026 in Toronto, ON, Canada.
+                        <?= esc(acceptance_event()['acceptance_option_yes']) ?>
                     </label>
                 </div>
                 <div class="form-check mt-2">
                     <input class="form-check-input" type="radio" name="participation" id="decline" value="2" <?= !empty($acceptanceDetails) && $acceptanceDetails['acceptance_confirmation'] == 2 ? 'checked' : ''?>>
                     <label class="form-check-label" for="decline">
-                        No, I am declining this invitation for the 33rd IMAST, April 15-17, 2026 in Toronto, ON, Canada.
+                        <?= esc(acceptance_event()['acceptance_option_no']) ?>
                     </label>
                 </div>
                 <button type="submit" class="btn btn-primary mt-4" >Save and Continue</button>
@@ -110,4 +111,3 @@
     }
 
 </script>
-

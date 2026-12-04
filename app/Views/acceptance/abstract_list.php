@@ -88,7 +88,7 @@
 
                     <tr>
                         <td>Financial Relationship Disclosure</td>
-                        <td>January 8, 2027</td>
+                        <td><?= esc(acceptance_event()['disclosure_due']) ?></td>
                         <td><?= $badge ?></td>
                         <td class="text-end">
                             <a href="<?= $disclosureUrl ?>" target="_blank" rel="noopener noreferrer"
@@ -103,7 +103,7 @@
                     </tr>-->
                     <tr>
                         <td> Non-Exclusive License</td>
-                        <td> January 8, 2027 </td>
+                        <td><?= esc(acceptance_event()['license_due']) ?></td>
                         <td> <?= ( !empty($user_data) && !empty($user_data['non_exclusive_license_date']) ? strtotime($user_data['non_exclusive_license_date']) > strtotime($non_exclusive_current)
                                 ? '<span class="badge bg-success text-white">Current  '.date('m-d-Y', strtotime($user_data['non_exclusive_license_date'])).'</span>'
                                 : '<span class="badge bg-warning text-dark"> Outdated '.date('m-d-Y', strtotime($user_data['non_exclusive_license_date'])).'</span>'
@@ -131,7 +131,7 @@
                         <tr>
                             <td>Meeting Website: Housing, Registration, Program and AV Guidelines </td>
                             <td></td>
-                            <td><a href="https://www.srs.org/Meetings-Conferences/IMAST/IMAST2027" target="_blank" class="btn btn-success btn-sm w-100"> Open </a></td>
+                            <td><a href="<?= esc(acceptance_event()['website']) ?>" target="_blank" class="btn btn-success btn-sm w-100"> Open </a></td>
                         </tr>
                     </tbody>
                 </table>
@@ -251,7 +251,7 @@
                                 Manuscript
                             </td>
                             <td>
-                                March 18, 2026
+                                <?= esc(acceptance_event()['manuscript_due']) ?>
                             </td>
                             <td>
                                 ${(val.author_acceptance_data && val.author_acceptance_data.manuscript_agreement ) && (val.author_acceptance_data.presentation_file_path !== '') ? '<span class="badge bg-success text-white" >Complete </span>' : '<span class="badge bg-danger text-white" >Incomplete </span>'}
@@ -268,7 +268,7 @@
                                 Impact Statement
                             </td>
                             <td>
-                                January 15, 2026
+                                 <?= esc(acceptance_event()['impact_statement_due']) ?>
                             </td>
                             <td>
                                 ${(val.author_acceptance_data && val.author_acceptance_data.impact_statement_agreement) && (val.author_acceptance_data && val.author_acceptance_data.impact_statement !== '')  ? '<span class="badge bg-success text-white" >Complete </span>' : '<span class="badge bg-danger text-white" >Incomplete </span>'}
@@ -286,7 +286,7 @@
                         // '<td>' + (val.room && val.room.name ? val.room.name : '') + '</td>' +
                         '<td>' + (val.schedule ? new Date(val.schedule.session_date).toISOString    ().split('T')[0] : '') + '</td>' +
                         '<td>' + ( presentationStartTime ? presentationStartTime +' - '+ presentationEndTime : '') + '</td>' +
-                        '<td> January 8, 2027 </td>' +
+                        '<td><?= esc(acceptance_event()['disclosure_due']) ?></td>' +
                         '<td>'+(val.author_acceptance_data ? parseInt(val.author_acceptance_data.acceptance_confirmation) == 1 ?
                             "<span class='badge bg-success text-white'>Able to participate</span>"
                             : "<span class='badge bg-warning text-dark'> Unable to Participate </span>"
@@ -323,7 +323,7 @@
                         '<td> ' + val.session_title + ' </td>' +
                         '<td>'+(val.session_date ? new Date(val.session_date).toISOString    ().split('T')[0] : '')  +'</td>' +
                         '<td class="text-nowrap"> '+ sessionStart + '-' + sessionEnd +'</td>' +
-                        '<td> January 8, 2027 </td>' +
+                        '<td><?= esc(acceptance_event()['license_due']) ?></td>' +
                         '<td>' + acceptanceStatus + '</td>' +
                         '<td>' + openBtn + '</td>' +
                         '</tr>')
