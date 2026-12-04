@@ -21,7 +21,7 @@ if (!function_exists('acceptance_event')) {
             'registration_opens' => 'December 1, 2026', // string: Date format (Month D, YYYY)
             'acceptance_option_yes' => 'Yes, I confirm my participation, for this assignment, at the 34th International Meeting on Advanced Spine Techniques (IMAST) in Copenhagen, Denmark, April 7-9, 2027.', // string: Positive acceptance confirmation
             'acceptance_option_no' => 'No, I am unable to participate in this assignment at the 34th International Meeting on Advanced Spine Techniques (IMAST) in Copenhagen, Denmark, April 7-9, 2027.', // string: Negative acceptance confirmation
-            'impact_statement_checkbox' => 'I understand that I must upload my Impact Statement to the SRS by January 6, 2026.', // string: Impact statement acknowledgment
+            'impact_statement_checkbox' => 'I understand that I must upload my Impact Statement to the SRS by March 17,2027.', // string: Impact statement acknowledgment
             'non_exclusive_checkbox' => 'I understand that my abstract may be published in the SRS Abstract Supplement and/or other SRS publications, and that I may be asked to present my abstract at other SRS meetings.', // string: Non-exclusive publication acknowledgment
             'travel_expense' => 'For the 34th International Meeting on Advanced Spine Techniques (IMAST), scheduled for April 7-9, 2027 in Copenhagen, Denmark, faculty are responsible for their own travel, housing, and social event add-on costs.', // string: Travel and expense acknowledgment
         ];
