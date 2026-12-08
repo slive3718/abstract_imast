@@ -4,7 +4,10 @@ if (!function_exists('acceptance_event')) {
     function acceptance_event(): array
     {
         return [
-            'acceptance_welcome_message' => 'It is the distinct pleasure of the Scoliosis Research Society to invite you to join the faculty at 34th International Meeting on Advanced Spine Techniques (IMAST), scheduled for April 7-9, 2027 in Copenhagen, Denmark.', // string: Welcome message for acceptance
+            'acceptance_welcome_message_invited_faculty' => 'It is the distinct pleasure of the Scoliosis Research Society to invite you to join the faculty at 34th International Meeting on Advanced Spine Techniques (IMAST), scheduled for April 7-9, 2027 in Copenhagen, Denmark.', // string: Welcome message for acceptance
+            'acceptance_welcome_message_invited_presentation' => 'It is the distinct pleasure of the Scoliosis Research Society to invite you to join the faculty at 34th International Meeting on Advanced Spine Techniques (IMAST), scheduled for April 7-9, 2027 in Copenhagen, Denmark.', // string: Welcome message for acceptance
+            'acceptance_welcome_message_moderator' => 'It is the distinct pleasure of the Scoliosis Research Society to invite you to moderate at 34th International Meeting on Advanced Spine Techniques (IMAST), scheduled for April 7-9, 2027 in Copenhagen, Denmark.', // string: Welcome message for acceptance
+            'acceptance_welcome_message' => 'It is the distinct pleasure of the Scoliosis Research Society to invite you to present your abstract at the 34th International Meeting on Advanced Spine Techniques (IMAST), scheduled for April 7-9, 2027 in Copenhagen, Denmark.', // string: Welcome message for acceptance
             'ordinal' => '34th', // string: Ordinal meeting number
             'name' => 'International Meeting on Advanced Spine Techniques', // string: Full meeting name
             'short_name' => 'IMAST', // string: Meeting abbreviation

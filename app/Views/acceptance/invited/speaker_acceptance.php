@@ -10,7 +10,7 @@
         </div>
         <div class="card-body">
             <p class="fw-bold">Congratulations!</p>
-            <p><?= esc(acceptance_event()['acceptance_welcome_message']) ?></p>
+            <p><?= esc(acceptance_event()['acceptance_welcome_message_invited_faculty']) ?></p>
             <p>
                 You have been invited to participate in the following session:
             </p>

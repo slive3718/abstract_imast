@@ -22,7 +22,7 @@
                                     <?=isset($author_acceptance) && (!empty($author_acceptance->acceptance_confirmation_date)|| $author_acceptance->acceptance_confirmation_date !== Null )? '<span class="float-end text-success"><i class="fw-bold  fas fa-check-circle"> </i> Completed </span>' :'<span class="float-end text-danger"><i class="fw-bold fas fa-exclamation-circle"></i> Incomplete </span>' ?>
                                 </a>
 
-                                <?php if($author_acceptance->acceptance_confirmation == 1): ?>
+                                <?php if($author_acceptance && $author_acceptance->acceptance_confirmation == 1): ?>
                                 <a id="presentationUpload" href="<?=base_url()?>/acceptance/manuscript/<?=$abstract_id?>" class="btn btn-white btn-sm round-0 text-start ps-0 fw-bold" style="width:80%; border-bottom:1px solid #0d6efd"><num class="btn-sm me-2 text-white " style="background-color:#0d6efd; padding:5px 10px 5px 10px"><?=$stepNumber ++ ?> </num> Manuscript
                                     <?=isset($author_acceptance) && (!empty($author_acceptance->presentation_original_name)|| $author_acceptance->presentation_original_name !== '' )? '<span class="float-end text-success"><i class="fw-bold  fas fa-check-circle"> </i> Completed </span>' :'<span class="float-end text-danger"><i class="fw-bold fas fa-exclamation-circle"></i> Incomplete </span>' ?>
                                 </a>
@@ -32,10 +32,10 @@
                                     <?=isset($author_acceptance) && (!empty($author_acceptance->impact_statement !== '') )? '<span class="float-end text-success"><i class="fw-bold  fas fa-check-circle"> </i> Completed </span>' :'<span class="float-end text-danger"><i class="fw-bold fas fa-exclamation-circle"></i> Incomplete </span>' ?>
                                 </a>
 
-
-                                <a href="<?=base_url()?>/acceptance/speaker_acceptance_finalize/<?=$abstract_id?>" class="btn btn-white btn-sm round-0 text-start ps-0 fw-bold" style="width:80%; border-bottom:1px solid #0d6efd"><num class="btn-sm me-2 text-white " style="background-color:#0d6efd; padding:5px 10px 5px 10px"><?=$stepNumber ++ ?> </num> Print/Preview/Finalize
-                                    <?=isset($author_acceptance) && (!empty($author_acceptance->is_finalized)|| $author_acceptance->is_finalized == 1 )? '<span class="float-end text-success"><i class="fw-bold  fas fa-check-circle"> </i> Completed </span>' :'<span class="float-end text-danger"><i class="fw-bold fas fa-exclamation-circle"></i> Incomplete </span>' ?>
-                                </a>
+                                    <!--Hide finalize-->
+<!--                                <a href="--><?php //=base_url()?><!--/acceptance/speaker_acceptance_finalize/--><?php //=$abstract_id?><!--" class="btn btn-white btn-sm round-0 text-start ps-0 fw-bold" style="width:80%; border-bottom:1px solid #0d6efd"><num class="btn-sm me-2 text-white " style="background-color:#0d6efd; padding:5px 10px 5px 10px">--><?php //=$stepNumber ++ ?><!-- </num> Print/Preview/Finalize-->
+<!--                                    --><?php //=isset($author_acceptance) && (!empty($author_acceptance->is_finalized)|| $author_acceptance->is_finalized == 1 )? '<span class="float-end text-success"><i class="fw-bold  fas fa-check-circle"> </i> Completed </span>' :'<span class="float-end text-danger"><i class="fw-bold fas fa-exclamation-circle"></i> Incomplete </span>' ?>
+<!--                                </a>-->
                             </div>
                         </div>
                     </div>

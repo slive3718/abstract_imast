@@ -167,7 +167,7 @@
                     abstract_id : abstract_id
                 },
                 success: function(response) {
-                    window.location.href = baseUrlAcceptance + "speaker_acceptance_finalize/" + abstract_id;
+                    window.location.href = baseUrlAcceptance + "/abstract_list";
                 },
                 error: function(xhr, status, error) {
                     toastr.error('Something went wrong please use the support button for assistance.')

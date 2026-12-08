@@ -11,7 +11,7 @@
 
                 <div>
                     <h5>Manuscript</h5>
-                    <p>The manuscript should be an accurate reflection of the material you will present at the Annual. Although some additional material can be included, it is best to stay close to the information you will give from the podium.</p>
+                    <p>The manuscript should be an accurate reflection of the material you will present at IMAST. Although some additional material can be included, it is best to stay close to the information you will give from the podium.</p>
 
                     <h6>Length And Format</h6>
                     <p>The manuscript must follow the format of the SRS journal Spine Deformity, the full author guidelines can be accessed at <a href="https://link.springer.com/journal/43390/submission-guidelines?IFA" target="_blank">https://link.springer.com/journal/43390/submission-guidelines?IFA</a> at the guide for authors tab. A brief summary is below.</p>
