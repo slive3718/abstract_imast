@@ -107,7 +107,7 @@
     });
 
     function goNext(abstract_id){
-        window.location.href = acceptanceBaseUrl+'e_poster_acceptance_finalize/'+abstract_id
+        window.location.href = acceptanceBaseUrl+'abstract_list'
     }
 
 </script>
