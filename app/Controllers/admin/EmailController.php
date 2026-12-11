@@ -619,8 +619,9 @@ class EmailController extends BaseController
                     ->findAll();
 
                 $scheduleEvents = (new SchedulerModel())
-                    ->select('scheduler_events.*')
+                    ->select('scheduler_events.*, sr.name as room_name')
                     ->join('scheduler_session_talks', 'scheduler_events.id = scheduler_session_talks.scheduler_event_id', 'left')
+                    ->join('scheduler_rooms sr', 'scheduler_events.room_id = sr.id', 'left')
                     ->where('scheduler_session_talks.abstract_id', $val['paper_id'])
                     ->first();
 
@@ -646,6 +647,7 @@ class EmailController extends BaseController
 
                 $PaperTemplates = str_replace('##ABSTRACT_ID##', $val['paper_id'], $PaperTemplates);
                 $PaperTemplates = str_replace('##ASSIGNED_ID##', $val['assigned_id'], $PaperTemplates);
+                $PaperTemplates = str_replace('##ABSTRACT_ASSIGNEDID##', $val['assigned_id'], $PaperTemplates);
                 $PaperTemplates = str_replace('##ABSTRACT_TITLE##', strip_tags($val['title']), $PaperTemplates);
                 $PaperTemplates = str_replace('##RECIPIENTS_FULL_NAME##', $val['name'] . ' ' . $val['surname'], $PaperTemplates);
                 $PaperTemplates = str_replace('##RECIPIENT_FIRST_NAME##', $val['name'], $PaperTemplates);
@@ -656,6 +658,7 @@ class EmailController extends BaseController
                 $PaperTemplates = str_replace('##SCHEDULER_SESSION_DATE##', $scheduleEvents ? date('Y-m-d', strtotime($scheduleEvents['session_date'])) : '', $PaperTemplates);
                 $PaperTemplates = str_replace('##SCHEDULER_SESSION_START_TIME##', $scheduleEvents ? date('h:i a', strtotime($scheduleEvents['session_start_time'])) : '', $PaperTemplates);
                 $PaperTemplates = str_replace('##SCHEDULER_SESSION_END_TIME##', $scheduleEvents  ? date('h:i a', strtotime($scheduleEvents['session_end_time'])) : '', $PaperTemplates);
+                $PaperTemplates = str_replace('##SCHEDULER_SESSION_ROOM##', $scheduleEvents  ? $scheduleEvents['room_name'] : '', $PaperTemplates);
 
                 //################# MODERATORS ############
                 $PaperTemplates = str_replace('##MODERATORS##', $moderator_names, $PaperTemplates) ;
