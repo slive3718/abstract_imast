@@ -275,7 +275,8 @@ use App\Models\DesignationsModel;
                                     <h4 class="fw-bolder text-primary"><?= htmlspecialchars(ucfirst($event['session_title']), ENT_QUOTES, 'UTF-8') ?> <span class="float-end fw-normal" style="font-size: 16px" ><?=$event['track']['name'] ?? ''?></span></h4>
                                     <h5 class="text-success">
                                         <?= htmlspecialchars(date('h:i a', strtotime($event['session_start_time'])), ENT_QUOTES, 'UTF-8') ?> -
-                                        <?= htmlspecialchars(date('h:i a', strtotime($event['session_end_time'])), ENT_QUOTES, 'UTF-8') ?>  CEST
+                                        <?= htmlspecialchars(date('h:i a', strtotime($event['session_end_time'])), ENT_QUOTES, 'UTF-8') ?>  CEST |
+                                        <?= htmlspecialchars($event['room_name'], ENT_QUOTES, 'UTF-8') ?>
                                     </h5>
                                     <?php if(!empty($event['content_tag_name'])):?>
                                     <div class="fw-bolder text-success p-2 border-success border alert alert-success d-inline-block" style="font-size: 14px">
