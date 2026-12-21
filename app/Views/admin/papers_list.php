@@ -15,6 +15,7 @@
     <div class="container-fluid p-0">
         <div class="card p-0 m-0 shadow-lg">
             <div class="card-body">
+                <?= view('admin/renders/papers_filters') ?>
                 <h5 class="alert-success alert"><?=(empty($is_inactive)) ? 'Showing All Active Papers': 'Showing All Inactive Papers'?></h5>
                 <div class="customButtonsDiv mx-3 float-end">
                     <a href="<?=base_url()?>admin/exportScores" class="btn btn-success text-white position-relative" title="Export all abstract scores to excel">Export All Abstract Scores</a>
@@ -76,12 +77,13 @@
     </div>
 </div>
 <?php echo view('admin/common/modal'); ?>
-
+<script src="<?=base_url()?>assets/js/admin/papers_filters.js?v=<?= @filemtime(FCPATH . 'assets/js/admin/papers_filters.js') ?: 1 ?>"></script>
 <script>
     let $currentDisclosureDate = `<?=$currentDisclosureDate ?? ''?>`
     const inActivePapers = `<?=!empty($is_inactive) ?? ''?>`
     $(function(){
 
+        window.adminAbstractPaperFilters.initialize();
         getAbstracts();
         var abstractHasChanges = false;
 
@@ -356,6 +358,8 @@
 
                 let table =  $('#abstractTableBody');
                 table.empty();
+                window.adminAbstractPaperFilters.populatePresentationPreferenceFilters(response.data);
+                window.adminAbstractPaperFilters.populatePaperCategoryFilters(response.data)
 
                 // console.log(response)
                 if (!response.data.length){
@@ -398,6 +402,7 @@
                     <td style="min-width:96px">${buttons}</td>
                 </tr>
             `);
+                    table.children().last().data('filterPaper', paper);
                 });
                 populateAdditionalData(response.data);
                 initialize_author_list_row_click();
