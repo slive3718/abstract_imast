@@ -69,6 +69,11 @@
                     console.log(response);
                     if(response.status === "200"){
                         if(response.data.credentials.is_super_admin == 1){
+                            try {
+                                localStorage.removeItem('adminAbstractFiltersV2');
+                            } catch (error) {
+                                console.warn('Could not reset abstract filters:', error);
+                            }
                             let timerInterval
                             Swal.fire({
                                 title: 'Login Success',

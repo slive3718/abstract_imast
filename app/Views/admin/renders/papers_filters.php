@@ -1,13 +1,13 @@
 <div id="abstractFilters" class="card border-info mb-4">
     <div class="card-header bg-light btn"
          data-bs-toggle="collapse" data-bs-target="#abstractFiltersCollapse"
-         aria-expanded="true" aria-controls="abstractFiltersCollapse">
+         aria-expanded="false" aria-controls="abstractFiltersCollapse">
         <button class="btn btn-link p-0">
             <span class="fw-bolder">Filters</span>
             <span class="text-small text-secondary">(Click here to show/hide)</span>
         </button>
     </div>
-    <div id="abstractFiltersCollapse" class="collapse show">
+    <div id="abstractFiltersCollapse" class="collapse">
         <div class="card-body">
             <div class="row g-3">
                 <div class="col-12 col-md-6 col-xl-3">
@@ -16,6 +16,7 @@
                         <option value="">-- Select --</option>
                         <option value="author">Author Last Name</option>
                         <option value="abstract">Abstract ID#</option>
+                        <option value="assigned">Assigned ID</option>
                     </select>
                     <label for="quickFindInput" class="form-label mt-2">Search term</label>
                     <input id="quickFindInput" type="search" class="form-control mt-2" aria-label="Search term" placeholder="Select a search field first" disabled>
@@ -29,7 +30,9 @@
                 <div class="col-12 col-md-6 col-xl-3">
                     <fieldset>
                         <legend class="fs-6 fw-semibold">Paper Category</legend>
-                        <div id="paperCategoryFilters" class="filter-options"></div>
+                        <select id="paperCategoryFilters" name="paperCategoryFilter" class="form-select">
+                            <option value="">All categories</option>
+                        </select>
                     </fieldset>
                 </div>
                 <div class="col-12 col-md-6 col-xl-2">
@@ -97,6 +100,7 @@
                 </div>
                 <div class="col-12 d-flex flex-wrap align-items-center gap-2">
                     <button type="button" id="clearAbstractFilters" class="btn btn-outline-secondary btn-sm">Clear Filters</button>
+                    <strong id="abstractResultsCount" class="ms-2" aria-live="polite">Results: 0</strong>
                     <small class="text-muted">Selections across different sections are combined; selections within a section match any selected option.</small>
                 </div>
             </div>

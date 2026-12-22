@@ -4,7 +4,13 @@
     let isInitialized = false;
 
     function selectedFilterValues(name) {
-        return $(`#abstractFilters input[name="${name}"]:checked`).map(function() {
+        const $filters = $(`#abstractFilters [name="${name}"]`);
+        if ($filters.is('select')) {
+            const value = $filters.val();
+            return value ? [String(value)] : [];
+        }
+
+        return $filters.filter(':checked').map(function() {
             return String(this.value);
         }).get();
     }
@@ -17,7 +23,9 @@
             if (quickFindType === 'author') {
                 candidates = (paper.authors || []).map(author => author.user_surname || author.surname || '');
             } else if (quickFindType === 'abstract') {
-                candidates = [paper.custom_id, paper.assigned_id, paper.id];
+                candidates = [paper.custom_id, paper.id];
+            } else if (quickFindType === 'assigned') {
+                candidates = [paper.assigned_id];
             }
             if (!candidates.some(value => String(value || '').toLowerCase().includes(quickFindValue))) {
                 return false;
@@ -78,6 +86,11 @@
             checkedFilters[this.name] = checkedFilters[this.name] || [];
             checkedFilters[this.name].push(String(this.value));
         });
+        $('#abstractFilters select[name]').each(function() {
+            if (this.value) {
+                checkedFilters[this.name] = [String(this.value)];
+            }
+        });
 
         savedFilterState = {
             quickFindType: $('#quickFindType').val(),
@@ -113,11 +126,17 @@
             .prop('disabled', !quickFindType)
             .attr('placeholder', quickFindType === 'author'
                 ? 'Enter author last name'
-                : (quickFindType === 'abstract' ? 'Enter abstract ID' : 'Select a search field first'));
+                : (quickFindType === 'abstract'
+                    ? 'Enter abstract ID'
+                    : (quickFindType === 'assigned' ? 'Enter assigned ID' : 'Select a search field first')));
 
         $('#abstractFilters input[type="checkbox"]').each(function() {
             const values = savedFilterState.checkedFilters?.[this.name];
             this.checked = Array.isArray(values) && values.includes(String(this.value));
+        });
+        $('#abstractFilters select[name]').each(function() {
+            const values = savedFilterState.checkedFilters?.[this.name];
+            $(this).val(Array.isArray(values) ? values[0] || '' : '');
         });
 
         const expanded = savedFilterState.expanded !== false;
@@ -129,7 +148,17 @@
     function drawTable() {
         if ($.fn.DataTable.isDataTable('#abstractTable')) {
             $('#abstractTable').DataTable().draw();
+        } else {
+            updateResultsCount();
         }
+    }
+
+    function updateResultsCount() {
+        let count = $('#abstractTable tbody tr').length;
+        if ($.fn.DataTable.isDataTable('#abstractTable')) {
+            count = $('#abstractTable').DataTable().rows({ search: 'applied' }).count();
+        }
+        $('#abstractResultsCount').text(`Results: ${count}`);
     }
 
     function initialize() {
@@ -147,6 +176,9 @@
             return !paper || matchesPaperFilters(paper);
         });
 
+        $('#abstractTable').off('draw.dt.abstractResults').on('draw.dt.abstractResults', updateResultsCount);
+        updateResultsCount();
+
         $('#abstractFilters').on('change input', 'input, select', function() {
             saveFilterState();
             drawTable();
@@ -158,12 +190,15 @@
                 .prop('disabled', !type)
                 .attr('placeholder', type === 'author'
                     ? 'Enter author last name'
-                    : (type === 'abstract' ? 'Enter abstract ID' : 'Select a search field first'));
+                    : (type === 'abstract'
+                        ? 'Enter abstract ID'
+                        : (type === 'assigned' ? 'Enter assigned ID' : 'Select a search field first')));
             saveFilterState();
             drawTable();
         });
         $('#clearAbstractFilters').on('click', function() {
             $('#abstractFilters input[type="checkbox"]').prop('checked', false);
+            $('#abstractFilters select[name]').val('');
             $('#quickFindType').val('');
             $('#quickFindInput').val('').prop('disabled', true).attr('placeholder', 'Select a search field first');
             saveFilterState();
@@ -218,31 +253,21 @@
         });
 
         const filters = $('#paperCategoryFilters').empty();
+        filters.append($('<option>', { value: '', text: 'All categories' }));
         categories.forEach((name, value) => {
-            const id = `paperCategory_${String(value).replace(/[^a-zA-Z0-9_-]/g, '_')}`;
-            const $check = $('<input>', {
-                class: 'form-check-input',
-                type: 'checkbox',
-                name: 'paperCategoryFilter',
-                id: id,
-                value: value
-            });
-            const $label = $('<label>', {
-                class: 'form-check-label',
-                for: id,
+            filters.append($('<option>', {
+                value: value,
                 text: name
-            });
-            filters.append($('<div>', { class: 'form-check' }).append($check, $label));
+            }));
         });
 
         const selectedCategories = savedFilterState.checkedFilters?.paperCategoryFilter;
-        filters.find('input[name="paperCategoryFilter"]').each(function() {
-            this.checked = Array.isArray(selectedCategories) && selectedCategories.includes(String(this.value));
-        });
+        filters.val(Array.isArray(selectedCategories) ? selectedCategories[0] || '' : '');
     }
 
     window.adminAbstractPaperFilters = {
         initialize: initialize,
+        updateResultsCount: updateResultsCount,
         populatePresentationPreferenceFilters: populatePresentationPreferenceFilters,
         populatePaperCategoryFilters: populatePaperCategoryFilters
     };

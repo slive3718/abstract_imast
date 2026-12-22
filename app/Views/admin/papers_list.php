@@ -358,6 +358,7 @@
 
                 let table =  $('#abstractTableBody');
                 table.empty();
+                window.adminAbstractPaperFilters.updateResultsCount();
                 window.adminAbstractPaperFilters.populatePresentationPreferenceFilters(response.data);
                 window.adminAbstractPaperFilters.populatePaperCategoryFilters(response.data)
 
