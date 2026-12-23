@@ -674,8 +674,8 @@
                         <tr>
                             <td>Acceptance Status:</td>
                             <td>
-                                <?= ($admin_acceptance && $admin_acceptance['acceptance_confirmation'] !== '2' && $author['acceptance'] && in_array($author['acceptance']->acceptance_confirmation, ['1'])) ? "I plan to present at the 129th AFS Metalcasting Congress held in Atlanta, Georgia April 12-15, 2025. " : ''; ?>
-                                <?= ($admin_acceptance && $admin_acceptance['acceptance_confirmation'] !== '2' && $author['acceptance'] && in_array($author['acceptance']->acceptance_confirmation, ['2'])) ? "I am unable to participate in the 129th AFS Metalcasting Congress held in Atlanta, Georgia April 12-15, 2025. " : ''; ?>
+                                <?= ($admin_acceptance && $admin_acceptance['acceptance_confirmation'] !== '2' && $author['acceptance'] && in_array($author['acceptance']->acceptance_confirmation, ['1'])) ? "Yes, I confirm my participation, for this assignment, at the 34th International Meeting on Advanced Spine Techniques (IMAST) in Copenhagen, Denmark, April 7-9, 2027 " : ''; ?>
+                                <?= ($admin_acceptance && $admin_acceptance['acceptance_confirmation'] !== '2' && $author['acceptance'] && in_array($author['acceptance']->acceptance_confirmation, ['2'])) ? "No, I am unable to participate in this assignment at the 34th International Meeting on Advanced Spine Techniques (IMAST) in Copenhagen, Denmark, April 7-9, 2027." : ''; ?>
                                 <?= ($admin_acceptance && $admin_acceptance['acceptance_confirmation'] !== '2' && !$author['acceptance']) ? "Incomplete" : ''; ?>
                                 <?= ($admin_acceptance && $admin_acceptance['acceptance_confirmation'] == '2') ? "N/A" : ''; ?>
                             </td>
