@@ -53,12 +53,6 @@
             }, function (response) {
                 // Check for a successful response
                 if (response.status === 'success') {
-                    try {
-                        localStorage.removeItem('adminAbstractFiltersV2');
-                    } catch (error) {
-                        console.warn('Could not reset abstract filters:', error);
-                    }
-                    let timerInterval
                     Swal.fire({
                         title: 'Login Success',
                         html: 'Redirecting to acceptance page...',
