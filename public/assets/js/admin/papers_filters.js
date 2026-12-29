@@ -139,7 +139,7 @@
             $(this).val(Array.isArray(values) ? values[0] || '' : '');
         });
 
-        const expanded = savedFilterState.expanded !== false;
+        const expanded = savedFilterState.expanded === true;
         $('#abstractFiltersCollapse').toggleClass('show', expanded);
         $('#abstractFilters .card-header[data-bs-target="#abstractFiltersCollapse"]')
             .attr('aria-expanded', String(expanded));

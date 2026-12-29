@@ -23,7 +23,7 @@
                 </div>
                 <div class="col-12 col-md-6 col-xl-2">
                     <fieldset>
-                        <legend class="fs-6 fw-semibold">Session Types</legend>
+                        <legend class="fs-6 fw-semibold">Session Type</legend>
                         <div id="presentationPreferenceFilters" class="filter-options"></div>
                     </fieldset>
                 </div>
