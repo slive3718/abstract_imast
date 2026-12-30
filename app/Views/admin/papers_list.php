@@ -1,6 +1,6 @@
 
 
-<?php echo view('admin/common/menu'); ?>
+<?php echo view('admin/common/menu', ['hideSharedBanner' => true]); ?>
 <Style>
     #abstractTable_filter{
         margin-bottom:10px
@@ -11,15 +11,20 @@
     }
 
 </Style>
-<main>
-    <div class="container-fluid p-0">
-        <div class="card p-0 m-0 shadow-lg">
-            <div class="card-body">
-                <?= view('admin/renders/papers_filters') ?>
-                <h5 class="alert-success alert"><?=(empty($is_inactive)) ? 'Showing All Active Papers': 'Showing All Inactive Papers'?></h5>
-                <div class="customButtonsDiv mx-3 float-end">
-                    <a href="<?=base_url()?>admin/exportScores" class="btn btn-success text-white position-relative" title="Export all abstract scores to excel">Export All Abstract Scores</a>
+<main class="bg-body-tertiary pt-5">
+    <div class="container-fluid px-3 px-lg-4 px-xxl-5 pt-4 pb-5">
+        <div class="card border shadow-sm rounded-3">
+            <img src="<?=base_url()?>main_banner.png" class="card-img-top" alt="Event banner">
+            <div class="card-body p-3 p-lg-4">
+                <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+                    <div>
+                        <div class="small text-uppercase text-body-secondary fw-semibold">Paper management</div>
+                        <h1 class="h3 mb-1">Papers</h1>
+                        <p class="text-body-secondary mb-0"><?=empty($is_inactive) ? 'Showing all active papers.' : 'Showing all inactive papers.'?></p>
+                    </div>
+                    <a href="<?=base_url()?>admin/exportScores" class="btn btn-success px-3" title="Export all abstract scores to excel"><i class="fas fa-file-excel me-1" aria-hidden="true"></i>Export All Abstract Scores</a>
                 </div>
+                <?= view('admin/renders/papers_filters') ?>
                 <div class="">
                     <table id="abstractTable" class="table-responsive table-bordered border-5 pt-4" >
                         <thead class="table-active sticky-top text-white" style="background-color: #2aa69c">
@@ -358,7 +363,6 @@
 
                 let table =  $('#abstractTableBody');
                 table.empty();
-                window.adminAbstractPaperFilters.updateResultsCount();
                 window.adminAbstractPaperFilters.populatePresentationPreferenceFilters(response.data);
                 window.adminAbstractPaperFilters.populatePaperCategoryFilters(response.data)
 

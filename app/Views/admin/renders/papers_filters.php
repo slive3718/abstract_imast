@@ -1,41 +1,40 @@
-<div id="abstractFilters" class="card border-info mb-4">
-    <div class="card-header bg-light btn"
-         data-bs-toggle="collapse" data-bs-target="#abstractFiltersCollapse"
-         aria-expanded="false" aria-controls="abstractFiltersCollapse">
-        <button class="btn btn-link p-0">
-            <span class="fw-bolder">Filters</span>
-            <span class="text-small text-secondary">(Click here to show/hide)</span>
-        </button>
-    </div>
+<div id="abstractFilters" class="card border mb-4">
+    <button type="button" class="card-header bg-body-tertiary btn text-start w-100 d-flex align-items-center gap-2"
+            data-bs-toggle="collapse" data-bs-target="#abstractFiltersCollapse"
+            aria-expanded="false" aria-controls="abstractFiltersCollapse">
+        <i class="fas fa-filter" aria-hidden="true"></i>
+        <span class="fw-semibold">Filters</span>
+        <span class="small text-body-secondary ms-auto">Show / hide</span>
+    </button>
     <div id="abstractFiltersCollapse" class="collapse">
-        <div class="card-body">
-            <div class="row g-3">
-                <div class="col-12 col-md-6 col-xl-3">
-                    <label for="quickFindType" class="form-label fw-semibold">Quick Find</label>
-                    <select id="quickFindType" class="form-select">
+        <div class="card-body p-3">
+            <div class="row g-2">
+                <div class="col-12 col-md-6 col-lg-2">
+                    <label for="quickFindType" class="form-label fw-semibold mb-1">Quick Find</label>
+                    <select id="quickFindType" class="form-select form-select-sm">
                         <option value="">-- Select --</option>
                         <option value="author">Author Last Name</option>
                         <option value="abstract">Abstract ID#</option>
                         <option value="assigned">Assigned ID</option>
                     </select>
-                    <label for="quickFindInput" class="form-label mt-2">Search term</label>
-                    <input id="quickFindInput" type="search" class="form-control mt-2" aria-label="Search term" placeholder="Select a search field first" disabled>
+                    <label for="quickFindInput" class="form-label mt-2 mb-1">Search term</label>
+                    <input id="quickFindInput" type="search" class="form-control form-control-sm" aria-label="Search term" placeholder="Select a search field first" disabled>
                 </div>
-                <div class="col-12 col-md-6 col-xl-2">
+                <div class="col-12 col-md-6 col-lg-2">
                     <fieldset>
                         <legend class="fs-6 fw-semibold">Session Type</legend>
                         <div id="presentationPreferenceFilters" class="filter-options"></div>
                     </fieldset>
                 </div>
-                <div class="col-12 col-md-6 col-xl-3">
+                <div class="col-12 col-md-6 col-lg-2">
                     <fieldset>
                         <legend class="fs-6 fw-semibold">Paper Category</legend>
-                        <select id="paperCategoryFilters" name="paperCategoryFilter" class="form-select">
+                        <select id="paperCategoryFilters" name="paperCategoryFilter" class="form-select form-select-sm">
                             <option value="">All categories</option>
                         </select>
                     </fieldset>
                 </div>
-                <div class="col-12 col-md-6 col-xl-2">
+                <div class="col-12 col-md-6 col-lg-2">
                     <fieldset>
                         <legend class="fs-6 fw-semibold">Submission Status</legend>
                         <div class="filter-options">
@@ -49,7 +48,9 @@
                             </div>
                         </div>
                     </fieldset>
-                    <fieldset class="mt-3">
+                </div>
+                <div class="col-12 col-md-6 col-lg-2">
+                    <fieldset>
                         <legend class="fs-6 fw-semibold">Status</legend>
                         <div class="filter-options">
                             <div class="form-check">
@@ -79,7 +80,7 @@
                         </div>
                     </fieldset>
                 </div>
-                <div class="col-12 col-md-6 col-xl-2">
+                <div class="col-12 col-md-6 col-lg-2">
                     <fieldset>
                         <legend class="fs-6 fw-semibold">Meeting Participation</legend>
                         <div class="filter-options">

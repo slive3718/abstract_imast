@@ -240,12 +240,14 @@
 </div>
 
 
+<?php if (empty($hideSharedBanner)): ?>
 <div class="row <?=session('is_super_admin') == '1' ? 'mt-5': ''?>" >
     <div class="col-md-12 text-center mt-md-4" style="width: 80% !important; margin:auto">
         <img id="main-banner" src="<?=base_url()?>main_banner.png" class=" figure-img" alt="Main Banner" style="width: 100% !important;object-fit:" />
     </div>
     <hr />
 </div>
+<?php endif; ?>
 
 <?php echo view('admin/common/searchUsersModal'); ?>
 <?php echo view('admin/common/addNewUserModal'); ?>
